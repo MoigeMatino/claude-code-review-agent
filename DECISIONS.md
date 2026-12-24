@@ -129,3 +129,20 @@ Done before the first live run, so the benchmark measures the prompt people will
 Rejected: making strengths optional (an empty list already says "nothing stood out", and a
 missing field would hide an old or broken answer); scoring strengths (nothing to check them
 against, and praise isn't what the benchmark measures).
+
+## 013. The review page runs on this computer only, with a free demo mode
+
+Status: accepted (issue #16)
+
+`make serve` is FastAPI and uvicorn (approved) serving one plain HTML page, no build step. It
+listens on 127.0.0.1, accepts only requests addressed to localhost (against DNS rebinding), and
+starts a review only from a JSON request with no foreign Origin, so another website can't start a
+paid review. Progress streams as server-sent events: one direction is all it needs.
+
+`make demo` runs the real `review()` with a scripted Claude: the real guard checks each scripted
+call, and the sample answer goes through the real parser. The page says it's a demo, and every
+demo review returns the same sample.
+
+Rejected: a hosted page (it would need accounts and someone else's code on our server); a
+JavaScript framework (one page doesn't need a build step); a demo that skips the real code (it
+would show a page, not the product).
