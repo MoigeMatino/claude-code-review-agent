@@ -1,5 +1,5 @@
 {
-  "note": "Bugs planted on purpose in bench/codebases/. Lines are inclusive. ratelimit is clean: every finding there is a false alarm. Frozen once the first live run happens (issue #6).",
+  "note": "Bugs planted on purpose in bench/codebases/. Lines are inclusive. ratelimit is clean: every finding there is a false alarm. Frozen on 24 December 2026 with the codebases (issue #6): see bench/frozen.json.",
   "clean": [
     "ratelimit"
   ],

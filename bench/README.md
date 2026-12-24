@@ -21,5 +21,10 @@ guard refuses anything outside that folder.
 SQL injection leaks every customer, the restore writes outside its folder, the push retries
 forever, and so on.
 
+**Frozen.** The key and the codebases are fingerprinted in [`frozen.json`](frozen.json), and
+`tests/test_frozen.py` fails if either changes: editing the answers (or the code they point at)
+after seeing a score would make the score meaningless. A genuine mistake can be fixed, with its
+reason in the build log and every earlier run re-scored.
+
 **Why a clean codebase?** Catching bugs is half the job. A reviewer that flags problems in sound
 code wastes people's time, so every finding in `ratelimit` counts as a false alarm.

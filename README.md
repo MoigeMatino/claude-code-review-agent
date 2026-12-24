@@ -58,6 +58,12 @@ show whether Opus earns its higher price.
 cost nothing: they cover the schema checks, the path guard, the cost cap and turn limit, refusals,
 crashes and the command line.
 
+## The benchmark is frozen
+
+The answer key and the codebases it points at are fingerprinted (`bench/frozen.json`), and a test
+fails if either changes. The scoring rules ([docs/scoring.md](docs/scoring.md)) were fixed before
+any live run. Results are reported as they come out.
+
 ## Layout
 
 | Path | What it is |
