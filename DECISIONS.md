@@ -1,0 +1,91 @@
+# Decisions
+
+One entry per decision: what was chosen, what was rejected, and why. Newest last. The
+[build log](docs/build-log/) tells the story behind each.
+
+## 001. Rebuild in Python, not TypeScript
+
+Status: accepted (24 December 2026)
+
+The TypeScript version was 56 lines: an empty agent class and a CLI that answered `ping`. Python
+is the language I build backends in, it matches tariff-rag's tooling (uv, pytest, make), and the
+Claude Agent SDK has a Python version. Little was lost by switching.
+
+## 002. Build on the Claude Agent SDK
+
+Status: accepted
+
+The SDK is Claude Code as a library: the agent loop, file tools, permissions, hooks, cost limits and
+structured output come with it. The work left is the part that matters here: what the agent may
+touch, what it must return, and how it's measured.
+
+Rejected: writing my own tool loop on the Messages API. More code to own, and Read, Glob and Grep
+would have to be rebuilt. Rejected: Managed Agents (Anthropic-hosted). The agent reads local code,
+and a hosted sandbox would mean uploading it.
+
+## 003. Read-only, enforced by a hook on every tool call
+
+Status: accepted
+
+The agent gets three tools (`tools=["Read", "Glob", "Grep"]`). A pre-tool hook checks every call
+and refuses paths outside the folder under review and secrets files such as `.env`.
+`permission_mode="dontAsk"` refuses anything not approved instead of waiting for a person, and
+`setting_sources=[]` keeps my own Claude settings out of reviews.
+
+Rejected: a permission callback (`can_use_tool`). Claude Code doesn't ask permission to read
+inside its working folder, so the callback would never see a read of `.env` there. Found while
+building, before it shipped.
+
+## 004. The answer must match a schema, checked twice
+
+Status: accepted
+
+Findings come back as JSON matching `REVIEW_SCHEMA` (file, line, severity, category, explanation,
+fix, confidence). The SDK enforces it, and `parse_review` checks it again field by field, because
+that's the line the rest of the code trusts. Out of budget, out of turns, a refusal or a crash each
+return a status with a reason, never an empty review that looks clean.
+
+## 005. Sonnet by default, with a cost cap
+
+Status: accepted, to be tested by the benchmark
+
+Claude Sonnet 5.6 costs half what Opus 5.6 does. Each review stops at `--max-cost` (default $0.50)
+and says so. One benchmark run on Opus (#11) will show whether it catches enough more to be the
+default.
+
+## 006. Measure against planted bugs, including a clean codebase
+
+Status: accepted
+
+An agent's own description of its review proves nothing. Three small codebases hold 15 bugs
+planted on purpose (correctness, security, reliability, performance), each proven by a test that
+makes it go wrong. A fourth codebase is clean, so false alarms are counted too. Standard library
+only, so they run anywhere.
+
+Rejected: reviewing real open-source pull requests. There's no answer key, so no score.
+
+## 007. A catch is file plus line; category is reported, not required
+
+Status: accepted (issue #7)
+
+A finding catches a bug when it names the same file and a line within 3 of the bug's range.
+Whether the category matches is counted as "labelled right". Several bugs fairly fit two
+categories, and requiring the label would score vocabulary instead of bug-finding. Rules in
+[docs/scoring.md](docs/scoring.md).
+
+## 008. Freeze the key and the code it points at
+
+Status: accepted (issue #6)
+
+`bench/frozen.json` holds SHA-256 fingerprints of the answer key and of every codebase file;
+`tests/test_frozen.py` fails if either changes. The key's line numbers depend on the code, so both
+are frozen. A real mistake can be fixed, with approval, a reason in the build log, and every
+earlier run re-scored.
+
+## 009. Test against a fake Claude
+
+Status: accepted
+
+The tests replay scripted SDK messages (`tests/fakes.py`), so they're free, fast and repeatable,
+and cover every way a run can end. They test my code, not the model: how well the model reviews is
+the benchmark's question.
