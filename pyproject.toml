@@ -1,0 +1,23 @@
+[project]
+name = "review-agent"
+version = "0.1.0"
+description = "Reviews a codebase the way a senior engineer reviews a pull request, with read-only access."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["claude-agent-sdk"]
+
+[project.scripts]
+review-agent = "review_agent.cli:main"
+
+[dependency-groups]
+dev = ["pytest", "ruff"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
