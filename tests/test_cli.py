@@ -1,0 +1,68 @@
+import json
+
+from review_agent.agent import ReviewResult
+from review_agent.cli import EXIT_FAILED, EXIT_FINDINGS, EXIT_OK, main
+from review_agent.findings import parse_review
+from tests.fakes import GOOD_REVIEW
+
+
+def fake_review(result):
+    async def review_fn(path, **kwargs):
+        fake_review.kwargs = kwargs
+        return result
+
+    return review_fn
+
+
+def reviewed(findings=True):
+    summary, items = parse_review(
+        GOOD_REVIEW if findings else {"summary": "Sound.", "findings": []}
+    )
+    return ReviewResult(
+        status="ok",
+        summary=summary,
+        findings=items,
+        model="claude-sonnet-5-6",
+        cost_usd=0.0123,
+        turns=6,
+        duration_ms=8400,
+    )
+
+
+def test_prints_findings_and_cost_and_exits_1(capsys):
+    code = main(["."], review_fn=fake_review(reviewed()))
+    out = capsys.readouterr().out
+    assert code == EXIT_FINDINGS
+    assert "[high] shop/cart.py:42  Discount applied twice" in out
+    assert "$0.0123" in out
+
+
+def test_a_clean_review_exits_0(capsys):
+    assert main(["."], review_fn=fake_review(reviewed(findings=False))) == EXIT_OK
+    assert "No findings." in capsys.readouterr().out
+
+
+def test_a_failed_review_exits_2_and_says_why(capsys):
+    failed = ReviewResult(status="over_budget", model="m", cost_usd=0.51)
+    assert main(["."], review_fn=fake_review(failed)) == EXIT_FAILED
+    assert "did not finish: over_budget" in capsys.readouterr().out
+
+
+def test_json_output(capsys):
+    main([".", "--json"], review_fn=fake_review(reviewed()))
+    data = json.loads(capsys.readouterr().out)
+    assert data["findings"][0]["line"] == 42 and data["cost_usd"] == 0.0123
+
+
+def test_flags_reach_the_review(capsys):
+    main(
+        [".", "--max-cost", "0.2", "--max-turns", "9", "--model", "x", "--focus", "auth"],
+        review_fn=fake_review(reviewed()),
+    )
+    assert fake_review.kwargs | {"on_progress": None} == {
+        "model": "x",
+        "budget_usd": 0.2,
+        "max_turns": 9,
+        "focus": "auth",
+        "on_progress": None,
+    }
