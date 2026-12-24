@@ -21,3 +21,4 @@ In between: the plan, what was done, how it works, how it was checked, and what 
 | 02 | [The benchmark codebases](02-benchmark-codebases.md) | #5 | Four codebases, 15 planted bugs (each proven), one clean codebase, the answer key |
 | 03 | [The scorer](03-scorer.md) | #7 | Rules for matching findings to bugs, fixed before any run; why category isn't required |
 | 04 | [The answer key is frozen](04-freeze-the-key.md) | #6 | Fingerprints of the key and the code; a guard seen failing before it was trusted |
+| 05 | [`make bench`](05-make-bench.md) | #8 | One command: reviews, scores, reports; two spending caps; dry run by default; a scoring edge found |
