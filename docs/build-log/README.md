@@ -8,7 +8,7 @@ How this differs from the other docs:
 - [`DECISIONS.md`](../../DECISIONS.md) holds short records: "we chose X because Y, and rejected Z".
   The build log tells the story behind them, including the mistakes.
 - [`docs/explainer.md`](../explainer.md) explains the whole project on one page: start there.
-- [`docs/plan.md`](../plan.md) is the plan; [`docs/scoring.md`](../scoring.md) the scoring rules.
+- [`docs/product.md`](../product.md) says who the UI is for; [`docs/plan.md`](../plan.md) is the plan; [`docs/scoring.md`](../scoring.md) the scoring rules.
 
 Each entry opens with **In plain words** (one paragraph for someone non-technical) and ends with
 **Questions you could be asked** (likely interview or stakeholder questions, with short answers).
@@ -22,3 +22,4 @@ In between: the plan, what was done, how it works, how it was checked, and what 
 | 03 | [The scorer](03-scorer.md) | #7 | Rules for matching findings to bugs, fixed before any run; why category isn't required |
 | 04 | [The answer key is frozen](04-freeze-the-key.md) | #6 | Fingerprints of the key and the code; a guard seen failing before it was trusted |
 | 05 | [`make bench`](05-make-bench.md) | #8 | One command: reviews, scores, reports; two spending caps; dry run by default; a scoring edge found |
+| 06 | [Who it's for, before what it looks like](06-who-its-for.md) | #30 | Mockups that looked like GitHub; the audience decided first; five design rounds; no gamification |
