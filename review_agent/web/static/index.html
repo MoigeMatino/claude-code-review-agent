@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Review agent</title>
+<link rel="stylesheet" href="/static/app.css">
+<script src="/static/app.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the review</a>
+<header class="top">
+  <span class="brand">review <b>agent</b></span>
+  <span class="badge" id="demo-badge" hidden>Demo: no Claude, no cost</span>
+</header>
+
+<main id="main">
+  <p class="demo-note" id="demo-note" hidden>
+    This is demo mode. Nothing is sent to Claude and nothing is spent. Every review returns the
+    same sample: a review of the invoicing test codebase. The steps you see are checked by the
+    real guard, and the answer goes through the real checks.
+  </p>
+
+  <h1>What are you about to open a pull request for?</h1>
+
+  <form id="ask" class="ask" novalidate>
+    <div class="row">
+      <label for="path">Folder</label>
+      <input id="path" name="path" autocomplete="off" spellcheck="false"
+             placeholder="~/code/my-project" aria-describedby="path-error" required>
+      <label for="cap">Stop at</label>
+      <span class="cap"><span aria-hidden="true">$</span><input id="cap" name="cap" type="number"
+             step="0.05" inputmode="decimal" aria-describedby="cap-help"></span>
+      <button type="submit" id="go">Take a look</button>
+    </div>
+    <p class="error" id="path-error" role="alert"></p>
+    <ul class="promises">
+      <li>I only read, never change your code</li>
+      <li>It stays on your computer</li>
+      <li id="cap-help">It stops at your cap, and says so</li>
+    </ul>
+  </form>
+
+  <section id="working" class="working" hidden aria-labelledby="working-title">
+    <h2 id="working-title">Looking at <span id="working-path" class="mono"></span></h2>
+    <ol id="steps" class="steps" aria-live="polite"></ol>
+  </section>
+
+  <section id="result" class="result" hidden aria-labelledby="result-title" tabindex="-1">
+    <h2 id="result-title"></h2>
+    <div id="result-body"></div>
+    <p class="sign" id="result-sign"></p>
+  </section>
+
+  <section id="history" class="history" hidden aria-labelledby="history-title">
+    <h2 id="history-title">This session's reviews</h2>
+    <ul id="history-list"></ul>
+  </section>
+</main>
+</body>
+</html>

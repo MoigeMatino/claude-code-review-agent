@@ -57,6 +57,19 @@ Built on the [Claude Agent SDK](https://code.claude.com/docs/en/agent-sdk) for P
 brings its own Claude Code engine. The default model is Claude Sonnet 5.6; the benchmark will
 show whether Opus earns its higher price.
 
+## The review page
+
+```
+make demo    # try it free: a scripted Claude, no API key, no cost
+make serve   # real reviews; each stops at the cap you set on the page
+```
+
+Then open http://127.0.0.1:8765. Paste a folder, set the cap, and watch each step as it happens;
+the result groups what it found by what to do. It runs on this computer only. Who it's for and
+why it looks this way: [docs/product.md](docs/product.md).
+
+![The review page in demo mode](docs/design/serve-demo-light.png)
+
 ## The benchmark
 
 ```
@@ -94,6 +107,8 @@ any live run. Results are reported as they come out.
 | `review_agent/scoring.py` | Matches findings to planted bugs ([rules](docs/scoring.md)) |
 | `review_agent/bench.py` | `make bench`: runs, scores and reports the benchmark |
 | `review_agent/freeze.py` | Fingerprints of the frozen benchmark |
+| `review_agent/web/` | `make serve`: the review page and its server |
+| `review_agent/demo.py` | `make demo`: the scripted Claude behind demo mode |
 | `bench/` | The benchmark: four codebases, 15 planted bugs, the answer key ([guide](bench/README.md)) |
 | `tests/` | Tests, with the fake Claude in `tests/fakes.py` |
 | `docs/` | The plan and the build log |

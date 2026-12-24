@@ -36,6 +36,10 @@ are measurable, so measure them.
 5. **It tells you what it cost.** Model, turns, tokens, cost and time, every review. It stops at
    a spending cap and says so.
 
+6. **Or use the page.** `make serve` opens a page on your own computer: paste a folder, watch
+   each step, read the result grouped by what to do. `make demo` does the same for free, with a
+   scripted Claude in place of the real one.
+
 **And how it's measured:**
 
 1. **Planted bugs.** Three small codebases (invoicing, a backup tool, a report job) with 15 bugs
@@ -52,7 +56,7 @@ are measurable, so measure them.
 | --- | --- | --- |
 | Planted bugs | 15 | correctness 4, security 5, reliability 3, performance 3 |
 | Codebases | 4 | 3 with bugs, 1 clean |
-| Tests | 116 | all against a fake Claude, so free |
+| Tests | 135 | all against a fake Claude, so free |
 | Cost cap per review | $0.50 | default, adjustable |
 | Bugs caught | **not measured yet** | needs API billing (#10) |
 | False alarms | **not measured yet** | needs API billing (#10) |
@@ -70,6 +74,12 @@ Full records in [DECISIONS.md](../DECISIONS.md).
   finding can count as a catch while mislabelled. "Labelled right" is reported so that shows.
 - **Small, purpose-built codebases.** A clean answer key, but they're smaller and tidier than real
   projects. Real pull requests (via the GitHub Action, #13) are the next test.
+
+- **The page runs on your computer only.** It listens on 127.0.0.1, answers only requests
+  addressed to localhost, and starts a review only from its own page. Simpler and safer than a
+  hosted service, but nobody else can use it until there's a hosted version.
+- **A demo with the real code around a scripted Claude.** Anyone can try the page free, and the
+  guard and checks really run. The cost: the demo always shows the same sample review.
 
 ## 5. What is not proven yet
 
@@ -138,6 +148,12 @@ and even the agent's output.
 **Why not gamify learning?**
 Points reward clicking "Fixed it", not fixing, and those answers feed the false-alarm count. It
 shows progress instead: problems that stopped coming up.
+
+**Why would a page on localhost need protecting?**
+Any website you visit can send requests to your own computer. Without checks, a malicious page
+could start reviews that cost you money. So the server refuses requests not addressed to
+localhost, requests from other origins, and anything but JSON, which browsers won't send
+cross-site without asking first.
 
 ## 8. Glossary
 
