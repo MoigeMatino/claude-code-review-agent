@@ -67,5 +67,6 @@ crashes and the command line.
 | `review_agent/findings.py` | The findings schema and the check on the model's answer |
 | `review_agent/prompt.py` | The instructions the agent works from |
 | `review_agent/cli.py` | `review-agent` |
+| `bench/` | The benchmark: four codebases, 15 planted bugs, the answer key ([guide](bench/README.md)) |
 | `tests/` | Tests, with the fake Claude in `tests/fakes.py` |
 | `docs/` | The plan and the build log |

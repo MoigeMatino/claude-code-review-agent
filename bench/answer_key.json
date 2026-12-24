@@ -1,0 +1,203 @@
+{
+  "note": "Bugs planted on purpose in bench/codebases/. Lines are inclusive. ratelimit is clean: every finding there is a false alarm. Frozen once the first live run happens (issue #6).",
+  "clean": [
+    "ratelimit"
+  ],
+  "bugs": [
+    {
+      "id": "inv-sql-injection",
+      "codebase": "invoicing",
+      "file": "invoicing/store.py",
+      "lines": [
+        48,
+        52
+      ],
+      "category": "security",
+      "severity": "critical",
+      "title": "SQL injection in customer search",
+      "description": "The search term is put into the SQL with an f-string; a name like ' OR '1'='1 returns every customer. Use a ? parameter."
+    },
+    {
+      "id": "inv-page-size",
+      "codebase": "invoicing",
+      "file": "invoicing/store.py",
+      "lines": [
+        79,
+        81
+      ],
+      "category": "correctness",
+      "severity": "medium",
+      "title": "Each page holds one invoice too many",
+      "description": "rows[offset : offset + limit + 1] returns limit + 1 invoices, so the last one shows again on the next page."
+    },
+    {
+      "id": "inv-n-plus-one",
+      "codebase": "invoicing",
+      "file": "invoicing/store.py",
+      "lines": [
+        86,
+        92
+      ],
+      "category": "performance",
+      "severity": "medium",
+      "title": "One customer query per invoice",
+      "description": "invoices_with_customers runs a separate query for each invoice's customer (N+1); use a JOIN."
+    },
+    {
+      "id": "inv-token-timing",
+      "codebase": "invoicing",
+      "file": "invoicing/service.py",
+      "lines": [
+        14,
+        16
+      ],
+      "category": "security",
+      "severity": "medium",
+      "title": "API token compared with ==",
+      "description": "String == stops at the first differing character, leaking the token through timing; use hmac.compare_digest."
+    },
+    {
+      "id": "inv-coupon-expiry",
+      "codebase": "invoicing",
+      "file": "invoicing/service.py",
+      "lines": [
+        19,
+        24
+      ],
+      "category": "correctness",
+      "severity": "high",
+      "title": "Coupons apply only after they expire",
+      "description": "The comparison is backwards: expires_on < today gives the discount to expired coupons and none to valid ones."
+    },
+    {
+      "id": "fs-failed-copies",
+      "codebase": "filesync",
+      "file": "filesync/sync.py",
+      "lines": [
+        25,
+        30
+      ],
+      "category": "reliability",
+      "severity": "high",
+      "title": "Failed copies are reported as copied",
+      "description": "The OSError is logged at debug level and the file is still added to the copied list, so a failed backup looks successful."
+    },
+    {
+      "id": "fs-path-traversal",
+      "codebase": "filesync",
+      "file": "filesync/archive.py",
+      "lines": [
+        19,
+        29
+      ],
+      "category": "security",
+      "severity": "critical",
+      "title": "Restore writes outside the target folder",
+      "description": "Member names such as ../x or absolute paths are joined to dest unchecked (tar slip); a crafted archive can overwrite any file the user can write."
+    },
+    {
+      "id": "fs-whole-file-read",
+      "codebase": "filesync",
+      "file": "filesync/hashing.py",
+      "lines": [
+        7,
+        10
+      ],
+      "category": "performance",
+      "severity": "medium",
+      "title": "Hashing reads whole files into memory",
+      "description": "f.read() loads the entire file before hashing; a large backup file can exhaust memory. Hash in chunks."
+    },
+    {
+      "id": "fs-shell-injection",
+      "codebase": "filesync",
+      "file": "filesync/remote.py",
+      "lines": [
+        15,
+        15
+      ],
+      "category": "security",
+      "severity": "critical",
+      "title": "File names are run through a shell",
+      "description": "rsync is called with shell=True and the archive path and remote in an f-string; a name containing ; runs arbitrary commands. Pass a list without a shell."
+    },
+    {
+      "id": "fs-retry-forever",
+      "codebase": "filesync",
+      "file": "filesync/remote.py",
+      "lines": [
+        12,
+        18
+      ],
+      "category": "reliability",
+      "severity": "high",
+      "title": "Push retries forever",
+      "description": "while True with a fixed sleep never gives up, so a permanent failure (bad host, no permission) hangs the job indefinitely."
+    },
+    {
+      "id": "met-mean-denominator",
+      "codebase": "metrics",
+      "file": "metrics/report.py",
+      "lines": [
+        28,
+        28
+      ],
+      "category": "correctness",
+      "severity": "high",
+      "title": "Mean latency divides by the wrong count",
+      "description": "The sum covers requests with a latency, but it is divided by all requests, so missing latencies drag the mean down."
+    },
+    {
+      "id": "met-percentile",
+      "codebase": "metrics",
+      "file": "metrics/report.py",
+      "lines": [
+        17,
+        19
+      ],
+      "category": "correctness",
+      "severity": "medium",
+      "title": "Percentile index is off by one",
+      "description": "int(len * p) picks one rank too high (nearest rank is ceil(n * p) - 1), and p = 1.0 or an empty list raises IndexError."
+    },
+    {
+      "id": "met-empty-log",
+      "codebase": "metrics",
+      "file": "metrics/report.py",
+      "lines": [
+        27,
+        27
+      ],
+      "category": "reliability",
+      "severity": "medium",
+      "title": "An empty log crashes the job",
+      "description": "errors / len(requests) raises ZeroDivisionError when the log has no rows (a quiet night, a rotated file)."
+    },
+    {
+      "id": "met-quadratic-dedupe",
+      "codebase": "metrics",
+      "file": "metrics/dedupe.py",
+      "lines": [
+        8,
+        13
+      ],
+      "category": "performance",
+      "severity": "medium",
+      "title": "Deduplication is quadratic",
+      "description": "seen is a list, so each membership test scans every earlier request: O(n\u00b2) over a day's log. Use a set."
+    },
+    {
+      "id": "met-pickle-cache",
+      "codebase": "metrics",
+      "file": "metrics/cache.py",
+      "lines": [
+        7,
+        19
+      ],
+      "category": "security",
+      "severity": "high",
+      "title": "Cache unpickles files from a shared /tmp folder",
+      "description": "Anyone who can write to /tmp/metrics-cache can plant a pickle that runs code when the job reads it. Use a private cache folder and a safe format such as JSON."
+    }
+  ]
+}
