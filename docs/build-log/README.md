@@ -1,0 +1,23 @@
+# Build log
+
+A step-by-step record of how this project is built: what was planned, what was done, why, and what
+was learned. One entry per piece of work, oldest first.
+
+How this differs from the other docs:
+
+- [`DECISIONS.md`](../../DECISIONS.md) holds short records: "we chose X because Y, and rejected Z".
+  The build log tells the story behind them, including the mistakes.
+- [`docs/explainer.md`](../explainer.md) explains the whole project on one page: start there.
+- [`docs/plan.md`](../plan.md) is the plan; [`docs/scoring.md`](../scoring.md) the scoring rules.
+
+Each entry opens with **In plain words** (one paragraph for someone non-technical) and ends with
+**Questions you could be asked** (likely interview or stakeholder questions, with short answers).
+In between: the plan, what was done, how it works, how it was checked, and what was learned.
+
+| # | Entry | Issue | What it covers |
+| --- | --- | --- | --- |
+| 00 | [An honest starting point](00-honest-start.md) | M0 | The README claimed a working agent; the repo was a scaffold. Status first, then the plan |
+| 01 | [The agent, read-only and checked](01-the-agent.md) | M1 | The Python agent: three read-only tools, a guard on every call, a schema, a cost cap, 52 tests |
+| 02 | [The benchmark codebases](02-benchmark-codebases.md) | #5 | Four codebases, 15 planted bugs (each proven), one clean codebase, the answer key |
+| 03 | [The scorer](03-scorer.md) | #7 | Rules for matching findings to bugs, fixed before any run; why category isn't required |
+| 04 | [The answer key is frozen](04-freeze-the-key.md) | #6 | Fingerprints of the key and the code; a guard seen failing before it was trusted |

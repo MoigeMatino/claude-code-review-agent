@@ -7,7 +7,8 @@ and returns findings in a fixed shape: file, line, severity, what goes wrong, an
 > (milestone 1). It hasn't reviewed real code against the live model yet: that waits on API
 > billing, and so do its numbers. Next is the benchmark that will measure it: small codebases with
 > bugs planted on purpose, scored for what it catches and what it gets wrong.
-> [Plan](docs/plan.md) · [Build log](docs/build-log/)
+> [Explainer](docs/explainer.md) · [Plan](docs/plan.md) · [Build log](docs/build-log/) ·
+> [Decisions](DECISIONS.md)
 
 ## What it does
 
