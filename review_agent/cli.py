@@ -20,14 +20,21 @@ def format_text(result: ReviewResult) -> str:
     else:
         lines.append(result.summary)
         lines.append("")
+        if result.strengths:
+            lines.append("What's good:")
+            lines.extend(f"  + {s}" for s in result.strengths)
+            lines.append("")
         if not result.findings:
             lines.append("No findings.")
-        for f in result.findings:
+        for n, f in enumerate(result.findings):
+            if n:
+                lines.append("")
             lines.append(
                 f"[{f.severity}] {f.file}:{f.line}  {f.title}  ({f.category}, "
                 f"{f.confidence} confidence)"
             )
-            lines.append(f"    {f.explanation}")
+            lines.append(f"    What could happen: {f.impact}")
+            lines.append(f"    Why: {f.explanation}")
             lines.append(f"    Fix: {f.suggestion}")
     lines.append("")
     lines.append(

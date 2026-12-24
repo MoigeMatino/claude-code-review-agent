@@ -23,3 +23,4 @@ In between: the plan, what was done, how it works, how it was checked, and what 
 | 04 | [The answer key is frozen](04-freeze-the-key.md) | #6 | Fingerprints of the key and the code; a guard seen failing before it was trusted |
 | 05 | [`make bench`](05-make-bench.md) | #8 | One command: reviews, scores, reports; two spending caps; dry run by default; a scoring edge found |
 | 06 | [Who it's for, before what it looks like](06-who-its-for.md) | #30 | Mockups that looked like GitHub; the audience decided first; five design rounds; no gamification |
+| 07 | [What could happen, and what was done well](07-impact-and-strengths.md) | #31 | Findings say what could happen to a user; up to three strengths, never scored; old-shape answers refused |

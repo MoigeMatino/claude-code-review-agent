@@ -4,6 +4,7 @@ from claude_agent_sdk import AssistantMessage, ResultMessage, ToolUseBlock
 
 GOOD_REVIEW = {
     "summary": "One real bug in the discount code.",
+    "strengths": ["Prices are kept in whole cents in shop/money.py, so totals never drift."],
     "findings": [
         {
             "title": "Discount applied twice",
@@ -11,6 +12,7 @@ GOOD_REVIEW = {
             "category": "correctness",
             "file": "shop/cart.py",
             "line": 42,
+            "impact": "Customers get the discount twice and pay too little.",
             "explanation": "apply_discount runs in both add() and total().",
             "suggestion": "Apply it once, in total().",
             "confidence": "high",
@@ -21,6 +23,7 @@ GOOD_REVIEW = {
             "category": "maintainability",
             "file": "shop/cart.py",
             "line": 1,
+            "impact": "None for users; the next reader wonders what os is for.",
             "explanation": "os is imported and never used.",
             "suggestion": "Remove it.",
             "confidence": "medium",

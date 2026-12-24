@@ -138,6 +138,7 @@ def to_json(report: BenchReport, key: AnswerKey) -> dict:
             "input_tokens": r.result.input_tokens,
             "output_tokens": r.result.output_tokens,
             "refused_calls": r.result.refused_calls,
+            "strengths": r.result.strengths,  # recorded, never scored
         }
         if r.score:
             entry |= {

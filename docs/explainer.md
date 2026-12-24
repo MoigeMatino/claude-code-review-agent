@@ -31,7 +31,8 @@ are measurable, so measure them.
 3. **Every move is checked.** Before each tool call, a guard checks the path: inside the folder,
    and not a secrets file such as `.env`. Anything else is refused.
 4. **It reports in a fixed shape.** Each problem has a file, a line, a severity, a category, what
-   goes wrong and a fix. An answer in any other shape is rejected, not shown.
+   could happen to a user, why, and a fix. It also names up to three things done well, which are
+   never scored. An answer in any other shape is rejected, not shown.
 5. **It tells you what it cost.** Model, turns, tokens, cost and time, every review. It stops at
    a spending cap and says so.
 
@@ -51,7 +52,7 @@ are measurable, so measure them.
 | --- | --- | --- |
 | Planted bugs | 15 | correctness 4, security 5, reliability 3, performance 3 |
 | Codebases | 4 | 3 with bugs, 1 clean |
-| Tests | 107 | all against a fake Claude, so free |
+| Tests | 116 | all against a fake Claude, so free |
 | Cost cap per review | $0.50 | default, adjustable |
 | Bugs caught | **not measured yet** | needs API billing (#10) |
 | False alarms | **not measured yet** | needs API billing (#10) |
@@ -80,8 +81,8 @@ Full records in [DECISIONS.md](../DECISIONS.md).
 
 ## 6. What's next
 
-Reviews that say what could happen to a user and what was done well (#31), before the first live
-runs once billing is set up (#9 to #12; `make bench` is ready); the GitHub Action and the article
+Live runs once billing is set up (#9 to #12; `make bench` is ready, and reviews now say what
+could happen to a user and what was done well, #31); the GitHub Action and the article
 (#13 to #15); and a review UI (#16 to #22, #32). All tracked as GitHub issues.
 
 **Who the UI is for** ([`docs/product.md`](product.md)): developers without a senior engineer

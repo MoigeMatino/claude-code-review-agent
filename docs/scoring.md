@@ -24,6 +24,10 @@ then the nearest, then the first in the key.
 | Any finding in the clean codebase (`ratelimit`) | a false alarm |
 | A finding matching no bug, elsewhere | unmatched: a person triages it as a real extra issue or a false alarm |
 
+**Strengths are not findings (#31).** A review also names up to three things done well. The scorer
+never sees them: praise that mentions a planted bug's file and line catches nothing, and isn't a
+false alarm. The report records them. This adds no rule; it says what the rules apply to.
+
 **A known edge (found 24 December, rule unchanged).** Because category is tried before distance, a
 finding that cites the first line of one bug's function, with the wrong label, can be credited to
 a neighbouring bug within 3 lines whose category it does match. In `invoicing/service.py` a coupon

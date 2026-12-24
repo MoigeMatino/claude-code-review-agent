@@ -19,8 +19,12 @@ $ review-agent path/to/project
   … search for 'apply_discount'
 One real bug in the discount code.
 
+What's good:
+  + Prices are kept in whole cents in shop/money.py, so totals never drift.
+
 [high] shop/cart.py:42  Discount applied twice  (correctness, high confidence)
-    apply_discount runs in both add() and total().
+    What could happen: Customers get the discount twice and pay too little.
+    Why: apply_discount runs in both add() and total().
     Fix: Apply it once, in total().
 
 claude-sonnet-5-6 · 6 turns · $0.0123 · 8.4s
