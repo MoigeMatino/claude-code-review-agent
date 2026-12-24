@@ -101,3 +101,17 @@ unfinished: scoring it as "found nothing" would understate the agent and hide th
 
 Rejected: retrying unfinished reviews automatically. A retry spends more money, and the failure
 rate is itself a result worth reporting.
+
+## 011. The review UI is for developers without a senior engineer, before they open a pull request
+
+Status: accepted (issue #30)
+
+Who it's for decides what it says and shows, so it was decided before any screen was built: a
+developer with no senior engineer nearby, checking their own work just before opening a pull
+request. So the UI leads with a short letter, groups notes by what to do, explains each problem in
+plain words and shows progress, not scores. The look is serious (IBM Plex Sans, its own colours)
+and the voice is kind. Details in [`docs/product.md`](docs/product.md).
+
+Rejected: designing for a hiring manager (an exhibit, not a tool) or a team lead's triage queue
+(the screens GitHub already has); gamification (points reward the click, not the fix, and the
+answers feed the false-alarm count).

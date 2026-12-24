@@ -80,8 +80,14 @@ Full records in [DECISIONS.md](../DECISIONS.md).
 
 ## 6. What's next
 
-Live runs once billing is set up (#9 to #12; `make bench` is ready), the GitHub Action and the
-article (#13 to #15), and a review UI (#16 to #22). All tracked as GitHub issues.
+Reviews that say what could happen to a user and what was done well (#31), before the first live
+runs once billing is set up (#9 to #12; `make bench` is ready); the GitHub Action and the article
+(#13 to #15); and a review UI (#16 to #22, #32). All tracked as GitHub issues.
+
+**Who the UI is for** ([`docs/product.md`](product.md)): developers without a senior engineer
+nearby, just before they open a pull request. It reads like a kind senior colleague: what's good,
+what to fix first and why, in plain words. It shows progress, not scores. Serious look, kind
+voice.
 
 ## 7. Questions you could be asked
 
@@ -123,6 +129,15 @@ It's what I build backends in, and the original TypeScript was a 56-line scaffol
 Run it on real pull requests, compare models and effort levels, and let it run tests in a sandbox
 to confirm what it suspects.
 
+**Who is the UI for, and why decide that first?**
+Developers without a senior engineer, just before a pull request. My first mockups looked like
+GitHub because nothing said who they were for; deciding the user changed the voice, the layout
+and even the agent's output.
+
+**Why not gamify learning?**
+Points reward clicking "Fixed it", not fixing, and those answers feed the false-alarm count. It
+shows progress instead: problems that stopped coming up.
+
 ## 8. Glossary
 
 - **Agent:** a model that decides its own next step, here which file to read or search next, in
@@ -149,6 +164,7 @@ to confirm what it suspects.
 | `review_agent/` | The agent, guard, schema, scorer, freeze and command line |
 | `bench/` | The codebases, the answer key and its fingerprints |
 | `tests/` | All tests; `fakes.py` is the fake Claude |
+| `docs/product.md` | Who the UI is for, and the chosen design |
 | `docs/plan.md` | The plan, milestone by milestone |
 | `docs/scoring.md` | The scoring rules |
 | `docs/build-log/` | The story, step by step |
