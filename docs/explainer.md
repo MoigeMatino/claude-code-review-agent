@@ -2,7 +2,7 @@
 
 One page to understand the whole project: what it is, how it works, what's measured, what isn't
 proven yet, and how to talk about it. Kept current as the project moves. Last updated
-24 December 2026.
+24 December 2026 (after #8, `make bench`).
 
 ## 1. The pitch
 
@@ -42,6 +42,8 @@ are measurable, so measure them.
 2. **An answer key** says where each bug is. The agent can't read it.
 3. **A scorer** matches findings to bugs: same file, line within 3. Rules fixed in advance.
 4. **Frozen.** Fingerprints of the key and the code; a test fails if anyone edits them.
+5. **One command runs it all.** `make bench` reviews every codebase three times, scores each
+   review and writes a report. Without `--yes` it only prints what it would cost.
 
 ## 3. Key numbers
 
@@ -49,7 +51,7 @@ are measurable, so measure them.
 | --- | --- | --- |
 | Planted bugs | 15 | correctness 4, security 5, reliability 3, performance 3 |
 | Codebases | 4 | 3 with bugs, 1 clean |
-| Tests | 98 | all against a fake Claude, so free |
+| Tests | 107 | all against a fake Claude, so free |
 | Cost cap per review | $0.50 | default, adjustable |
 | Bugs caught | **not measured yet** | needs API billing (#10) |
 | False alarms | **not measured yet** | needs API billing (#10) |
@@ -78,7 +80,7 @@ Full records in [DECISIONS.md](../DECISIONS.md).
 
 ## 6. What's next
 
-`make bench` (#8), then live runs once billing is set up (#9 to #12), the GitHub Action and the
+Live runs once billing is set up (#9 to #12; `make bench` is ready), the GitHub Action and the
 article (#13 to #15), and a review UI (#16 to #22). All tracked as GitHub issues.
 
 ## 7. Questions you could be asked
@@ -109,6 +111,10 @@ run re-scored.
 The tests check my code: does it handle every way a run can end, refuse what it should, reject a
 malformed answer? Those must work whatever the model does. The model's quality is a separate
 question, answered by the benchmark.
+
+**What stops a benchmark run from costing more than you expect?**
+Two caps: one per review and one for the whole run, each review given no more than what's left.
+And it does nothing by default: without `--yes` it prints the plan and the most it could spend.
 
 **Why Python?**
 It's what I build backends in, and the original TypeScript was a 56-line scaffold.

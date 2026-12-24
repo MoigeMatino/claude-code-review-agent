@@ -89,3 +89,15 @@ Status: accepted
 The tests replay scripted SDK messages (`tests/fakes.py`), so they're free, fast and repeatable,
 and cover every way a run can end. They test my code, not the model: how well the model reviews is
 the benchmark's question.
+
+## 010. The benchmark runs nothing unless told to, and never scores an unfinished review
+
+Status: accepted (issue #8)
+
+`make bench` prints the plan and the most it could cost; only `--yes` runs it. Two caps: per review
+and for the whole run, each review given no more than what's left. It refuses to run if the frozen
+benchmark changed. A review stopped by a cap, a turn limit, a refusal or a crash is reported as
+unfinished: scoring it as "found nothing" would understate the agent and hide the failure.
+
+Rejected: retrying unfinished reviews automatically. A retry spends more money, and the failure
+rate is itself a result worth reporting.

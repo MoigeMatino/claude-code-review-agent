@@ -53,6 +53,19 @@ Built on the [Claude Agent SDK](https://code.claude.com/docs/en/agent-sdk) for P
 brings its own Claude Code engine. The default model is Claude Sonnet 5.6; the benchmark will
 show whether Opus earns its higher price.
 
+## The benchmark
+
+```
+make bench                      # prints the plan and the most it could cost; runs nothing
+make bench ARGS="--yes"         # reviews every codebase 3 times, scores them, writes reports/
+```
+
+Caps: $0.50 per review and $5.00 for the whole run by default (`--max-cost`, `--max-cost-total`);
+`--runs` and `--model` too. It refuses to run if the frozen benchmark has changed. A review that
+doesn't finish is reported as unfinished, never scored as "found nothing". The report (Markdown
+and JSON) gives caught out of 15, labelled right, false alarms, unmatched findings for triage,
+duplicates, cost and time per run, and how many runs caught each bug.
+
 ## Tests
 
 `make check` runs the linter and the tests. The tests use a fake Claude, so they need no key and
@@ -74,6 +87,9 @@ any live run. Results are reported as they come out.
 | `review_agent/findings.py` | The findings schema and the check on the model's answer |
 | `review_agent/prompt.py` | The instructions the agent works from |
 | `review_agent/cli.py` | `review-agent` |
+| `review_agent/scoring.py` | Matches findings to planted bugs ([rules](docs/scoring.md)) |
+| `review_agent/bench.py` | `make bench`: runs, scores and reports the benchmark |
+| `review_agent/freeze.py` | Fingerprints of the frozen benchmark |
 | `bench/` | The benchmark: four codebases, 15 planted bugs, the answer key ([guide](bench/README.md)) |
 | `tests/` | Tests, with the fake Claude in `tests/fakes.py` |
 | `docs/` | The plan and the build log |

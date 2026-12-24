@@ -24,6 +24,13 @@ then the nearest, then the first in the key.
 | Any finding in the clean codebase (`ratelimit`) | a false alarm |
 | A finding matching no bug, elsewhere | unmatched: a person triages it as a real extra issue or a false alarm |
 
+**A known edge (found 24 December, rule unchanged).** Because category is tried before distance, a
+finding that cites the first line of one bug's function, with the wrong label, can be credited to
+a neighbouring bug within 3 lines whose category it does match. In `invoicing/service.py` a coupon
+finding at line 19 labelled "security" counts as catching the token-check bug (lines 14 to 16).
+Findings usually cite the faulty line itself, where this can't happen, and the report lists which
+bug each finding was credited to, so a case like this is visible. `tests/test_bench.py` pins it.
+
 **Reported per run:** caught out of 15, labelled right, duplicates, unmatched, false alarms on the
 clean codebase, and the cost, tokens and time per review.
 

@@ -8,6 +8,7 @@ dependencies = ["claude-agent-sdk"]
 
 [project.scripts]
 review-agent = "review_agent.cli:main"
+review-agent-bench = "review_agent.bench:main"
 
 [dependency-groups]
 dev = ["pytest", "ruff"]
