@@ -1,5 +1,11 @@
 # Claude Code Review Agent
 
+> **Status, 24 December 2026: being rebuilt.** What's in this repository today is a scaffold:
+> there's no agent yet, and the CLI only answers `ping`. This README describes the design, not
+> something you can run yet. The rebuild is in Python, and it will be measured: a set of small
+> codebases with bugs planted on purpose, scored for how many the agent catches and how many false
+> alarms it raises. See the [plan](docs/plan.md) and the [build log](docs/build-log/).
+
 A reusable, tool-enabled **agentic code review system** built on top of the
 `@anthropic-ai/claude-agent-sdk`.
 
