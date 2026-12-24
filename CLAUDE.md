@@ -30,4 +30,6 @@ ones.
   of another open pull request; a pull request into `main` with `Closes #n`. CI must pass. The
   owner merges. No Claude attribution in commits or pull requests.
 - Document each piece of work in `docs/build-log/`: "In plain words" first, "Questions you could be
-  asked" last.
+  asked" last, and add it to the index in `docs/build-log/README.md`. Record each real choice in
+  `DECISIONS.md` (chosen, rejected, why), and keep `docs/explainer.md` current: the owner studies
+  from it for interviews and pitches.
