@@ -115,3 +115,17 @@ and the voice is kind. Details in [`docs/product.md`](docs/product.md).
 Rejected: designing for a hiring manager (an exhibit, not a tool) or a team lead's triage queue
 (the screens GitHub already has); gamification (points reward the click, not the fix, and the
 answers feed the false-alarm count).
+
+## 012. Findings say what could happen to a user; reviews name what was done well, unscored
+
+Status: accepted (issue #31)
+
+For a developer without a senior engineer (decision 011), "what's wrong in the code" isn't enough:
+each finding now says what could happen to someone using the app (`impact`), and each review names
+up to three specific strengths. Both are required in the schema, so an answer in the old shape is
+refused. Strengths never reach the scorer, so the frozen benchmark and its rules are unchanged.
+Done before the first live run, so the benchmark measures the prompt people will actually use.
+
+Rejected: making strengths optional (an empty list already says "nothing stood out", and a
+missing field would hide an old or broken answer); scoring strengths (nothing to check them
+against, and praise isn't what the benchmark measures).
