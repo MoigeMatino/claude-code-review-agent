@@ -32,6 +32,7 @@ QueryFn = Callable[..., AsyncIterator[Any]]
 class ReviewResult:
     status: str  # ok | over_budget | max_turns | invalid_output | error
     summary: str = ""
+    strengths: list[str] = field(default_factory=list)
     findings: list[Finding] = field(default_factory=list)
     model: str = ""
     cost_usd: float = 0.0
@@ -142,7 +143,9 @@ async def review(
         result.error = final.stop_reason or "; ".join(final.errors or []) or "unknown error"
         return result
     try:
-        result.summary, result.findings = parse_review(final.structured_output)
+        parsed = parse_review(final.structured_output)
+        result.summary, result.strengths = parsed.summary, parsed.strengths
+        result.findings = parsed.findings
     except InvalidReview as exc:
         result.status, result.error = "invalid_output", str(exc)
     return result

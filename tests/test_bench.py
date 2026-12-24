@@ -19,6 +19,7 @@ def hit(bug_id, category=None):
         category or bug.category,
         bug.file,
         bug.lines[1],
+        "impact",
         "why",
         "fix",
         "high",
@@ -53,7 +54,7 @@ FINDINGS = {
     "invoicing": [hit("inv-sql-injection"), hit("inv-coupon-expiry", "security")],
     "filesync": [
         hit("fs-path-traversal"),
-        Finding("Odd name", "low", "maintainability", "filesync/cli.py", 12, "w", "f", "low"),
+        Finding("Odd name", "low", "maintainability", "filesync/cli.py", 12, "i", "w", "f", "low"),
     ],
     "metrics": [],
     "ratelimit": [
@@ -63,6 +64,7 @@ FINDINGS = {
             "security",
             "ratelimit/limiter.py",
             44,
+            "i",
             "w",
             "f",
             "medium",
@@ -93,7 +95,7 @@ def test_a_mislabelled_finding_near_a_neighbouring_bug_goes_to_the_neighbour():
     finding cited at the function's first line (19) and labelled security lands within 3 lines
     of the token-check bug (14-16), which is security, so it's credited there."""
     coupon_start = Finding(
-        "Coupon check", "high", "security", "invoicing/service.py", 19, "w", "f", "high"
+        "Coupon check", "high", "security", "invoicing/service.py", 19, "i", "w", "f", "high"
     )
     report = run(fake_reviews({"invoicing": [coupon_start]}), runs=1, cap_total=10)
     data = bench.to_json(report, KEY)
@@ -158,3 +160,22 @@ def test_refuses_to_run_on_a_changed_benchmark(monkeypatch, capsys, tmp_path):
     fn = fake_reviews(FINDINGS)
     assert bench.main(["--yes"], review_fn=fn, out_dir=tmp_path) == 2
     assert fn.calls == [] and "changed since it was frozen" in capsys.readouterr().err
+
+
+def test_strengths_are_recorded_but_never_scored():
+    """Praise that names a planted bug's file and line must not count as catching it."""
+    praise = ["Customer search in invoicing/store.py line 50 is clean and well tested."]
+
+    def with_strengths(fn):
+        async def review_fn(path, **kw):
+            r = await fn(path, **kw)
+            r.strengths = praise
+            return r
+
+        return review_fn
+
+    plain = bench.to_json(run(fake_reviews({}), runs=1, cap_total=10), KEY)
+    praised = bench.to_json(run(with_strengths(fake_reviews({})), runs=1, cap_total=10), KEY)
+    assert praised["per_bug"] == plain["per_bug"]
+    assert all(b["caught_in_runs"] == 0 for b in praised["per_bug"])
+    assert praised["reviews"][0]["strengths"] == praise

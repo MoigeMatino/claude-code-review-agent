@@ -21,7 +21,7 @@ KEY = AnswerKey((MEAN, EMPTY, PCT, PICKLE), ("ratelimit",))
 
 
 def finding(file, line, category="correctness", title="t"):
-    return Finding(title, "medium", category, file, line, "why", "fix", "high")
+    return Finding(title, "medium", category, file, line, "impact", "why", "fix", "high")
 
 
 def test_an_exact_hit_is_caught_and_labelled_right():

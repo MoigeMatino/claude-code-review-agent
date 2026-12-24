@@ -15,13 +15,14 @@ def fake_review(result):
 
 
 def reviewed(findings=True):
-    summary, items = parse_review(
-        GOOD_REVIEW if findings else {"summary": "Sound.", "findings": []}
+    parsed = parse_review(
+        GOOD_REVIEW if findings else {"summary": "Sound.", "strengths": [], "findings": []}
     )
     return ReviewResult(
         status="ok",
-        summary=summary,
-        findings=items,
+        summary=parsed.summary,
+        strengths=parsed.strengths,
+        findings=parsed.findings,
         model="claude-sonnet-5-6",
         cost_usd=0.0123,
         turns=6,
@@ -35,6 +36,8 @@ def test_prints_findings_and_cost_and_exits_1(capsys):
     assert code == EXIT_FINDINGS
     assert "[high] shop/cart.py:42  Discount applied twice" in out
     assert "$0.0123" in out
+    assert "What could happen: Customers get the discount twice" in out
+    assert "What's good:\n  + Prices are kept in whole cents" in out
 
 
 def test_a_clean_review_exits_0(capsys):

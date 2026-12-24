@@ -13,6 +13,8 @@ def test_a_good_review_comes_back_checked_with_its_cost(tmp_path):
     r = run(tmp_path, fake)
     assert r.status == "ok"
     assert [f.line for f in r.findings] == [42, 1]
+    assert r.strengths == GOOD_REVIEW["strengths"]
+    assert r.findings[0].impact.startswith("Customers get the discount twice")
     assert (r.cost_usd, r.turns, r.input_tokens, r.output_tokens) == (0.0123, 6, 5100, 900)
 
 
@@ -81,6 +83,16 @@ def test_an_answer_that_breaks_the_schema_is_rejected(tmp_path):
     r = run(tmp_path, FakeQuery(result(structured={"summary": "x", "findings": [{"title": 1}]})))
     assert r.status == "invalid_output"
     assert r.findings == []
+
+
+def test_an_answer_in_the_old_shape_is_refused_clearly(tmp_path):
+    """Before #31 reviews had no strengths and no impact: such an answer must not pass."""
+    old = {k: v for k, v in GOOD_REVIEW.items() if k != "strengths"}
+    r = run(tmp_path, FakeQuery(result(structured=old)))
+    assert (r.status, r.error) == (
+        "invalid_output",
+        "the answer needs a strengths list of non-empty strings",
+    )
 
 
 def test_a_refusal_is_an_error_not_an_empty_review(tmp_path):

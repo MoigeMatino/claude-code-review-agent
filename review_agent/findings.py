@@ -7,14 +7,16 @@ from dataclasses import asdict, dataclass
 SEVERITIES = ("critical", "high", "medium", "low")
 CATEGORIES = ("correctness", "security", "reliability", "performance", "maintainability")
 CONFIDENCES = ("high", "medium", "low")
+MAX_STRENGTHS = 3
 
 # JSON Schema the model's final answer must match (passed to the SDK as output_format).
 REVIEW_SCHEMA: dict = {
     "type": "object",
     "additionalProperties": False,
-    "required": ["summary", "findings"],
+    "required": ["summary", "strengths", "findings"],
     "properties": {
         "summary": {"type": "string"},
+        "strengths": {"type": "array", "maxItems": MAX_STRENGTHS, "items": {"type": "string"}},
         "findings": {
             "type": "array",
             "items": {
@@ -26,6 +28,7 @@ REVIEW_SCHEMA: dict = {
                     "category",
                     "file",
                     "line",
+                    "impact",
                     "explanation",
                     "suggestion",
                     "confidence",
@@ -36,6 +39,7 @@ REVIEW_SCHEMA: dict = {
                     "category": {"type": "string", "enum": list(CATEGORIES)},
                     "file": {"type": "string"},
                     "line": {"type": "integer"},
+                    "impact": {"type": "string"},
                     "explanation": {"type": "string"},
                     "suggestion": {"type": "string"},
                     "confidence": {"type": "string", "enum": list(CONFIDENCES)},
@@ -57,6 +61,7 @@ class Finding:
     category: str
     file: str
     line: int
+    impact: str  # what could happen to someone using the app
     explanation: str
     suggestion: str
     confidence: str
@@ -65,7 +70,14 @@ class Finding:
         return asdict(self)
 
 
-def parse_review(data: object) -> tuple[str, list[Finding]]:
+@dataclass(frozen=True)
+class Review:
+    summary: str
+    strengths: list[str]  # what was done well; never scored
+    findings: list[Finding]
+
+
+def parse_review(data: object) -> Review:
     """Check the model's structured answer field by field; raise InvalidReview if it's wrong.
 
     The SDK validates against the schema too, but this is the line the rest of the code trusts,
@@ -77,6 +89,13 @@ def parse_review(data: object) -> tuple[str, list[Finding]]:
     raw = data.get("findings")
     if not isinstance(summary, str) or not isinstance(raw, list):
         raise InvalidReview("the answer needs a summary string and a findings list")
+    strengths = data.get("strengths")
+    if not isinstance(strengths, list) or not all(
+        isinstance(s, str) and s.strip() for s in strengths
+    ):
+        raise InvalidReview("the answer needs a strengths list of non-empty strings")
+    if len(strengths) > MAX_STRENGTHS:
+        raise InvalidReview(f"the answer lists {len(strengths)} strengths; at most {MAX_STRENGTHS}")
     findings = []
     for i, item in enumerate(raw):
         if not isinstance(item, dict):
@@ -96,4 +115,4 @@ def parse_review(data: object) -> tuple[str, list[Finding]]:
         findings.append(finding)
     order = {s: n for n, s in enumerate(SEVERITIES)}
     findings.sort(key=lambda f: (order[f.severity], f.file, f.line))
-    return summary, findings
+    return Review(summary, strengths, findings)
