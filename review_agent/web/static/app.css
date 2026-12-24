@@ -1,0 +1,94 @@
+/* The review page. Design: docs/product.md (G1): IBM Plex Sans and Mono, off-white and ink,
+   one deep teal, red/amber/green only for what to fix. Serious look, kind voice. */
+
+@font-face { font-family: "IBM Plex Sans"; src: url(fonts/ibm-plex-sans-latin-400-normal.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "IBM Plex Sans"; src: url(fonts/ibm-plex-sans-latin-600-normal.woff2) format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "IBM Plex Mono"; src: url(fonts/ibm-plex-mono-latin-400-normal.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+
+:root {
+  --bg: #f6f6f3; --paper: #fff; --text: #1d2125; --muted: #5b6168; --rule: #dcdfe2;
+  --accent: #145c57; --on-accent: #fff; --heading: #111417; --code: #f1f2f3;
+  --fix: #b3261e; --worth: #8a5a00; --later: #2e6b3f; --focus: #145c57;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #121416; --paper: #1a1d20; --text: #e3e5e8; --muted: #9aa1a8; --rule: #2d3236;
+    --accent: #7cc8bf; --on-accent: #0d1a19; --heading: #f3f4f5; --code: #22262a;
+    --fix: #f2877e; --worth: #e0b25c; --later: #86c79d; --focus: #7cc8bf;
+  }
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text);
+  font: 16px/1.6 "IBM Plex Sans", system-ui, sans-serif; }
+.mono, input, code { font-family: "IBM Plex Mono", ui-monospace, monospace; font-variant-ligatures: none; }
+main, .top { max-width: 780px; margin: 0 auto; padding: 0 24px; }
+main { padding-bottom: 80px; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.skip { position: absolute; left: -9999px; }
+.skip:focus { left: 12px; top: 12px; background: var(--paper); padding: 8px 12px; }
+
+.top { display: flex; align-items: center; gap: 14px; padding-top: 28px; padding-bottom: 36px; }
+.brand { font-weight: 600; font-size: 1.15rem; color: var(--heading); }
+.brand b { color: var(--accent); font-weight: 600; }
+.badge { font-size: .8rem; border: 1px solid var(--worth); color: var(--worth); padding: 2px 8px; border-radius: 4px; }
+.demo-note { border-left: 3px solid var(--worth); padding: 4px 14px; color: var(--muted); margin: 0 0 28px; }
+
+h1 { font-weight: 600; color: var(--heading); font-size: 1.75rem; line-height: 1.25; letter-spacing: -.01em; margin: 0 0 18px; }
+h2 { font-weight: 600; color: var(--heading); font-size: 1.25rem; margin: 0 0 12px; }
+
+.ask { background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; padding: 18px; }
+.ask .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.ask label { position: absolute; left: -9999px; }
+.ask input { font-size: 15px; padding: 11px 12px; border-radius: 6px; border: 1px solid var(--rule); background: var(--bg); color: var(--text); }
+#path { flex: 1 1 320px; min-width: 0; }
+.cap { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); }
+#cap { width: 92px; }
+.ask button { font: 600 16px "IBM Plex Sans", sans-serif; padding: 11px 20px; border-radius: 6px; border: 0; background: var(--accent); color: var(--on-accent); cursor: pointer; }
+.ask button:disabled { opacity: .55; cursor: wait; }
+.error { color: var(--fix); margin: 8px 2px 0; min-height: 0; }
+.error:empty { display: none; }
+.promises { display: flex; flex-wrap: wrap; gap: 6px 18px; list-style: none; margin: 12px 2px 0; padding: 0; color: var(--muted); font-size: .88rem; }
+.promises li::before { content: "✓ "; color: var(--accent); }
+
+.working, .result, .history { margin-top: 40px; }
+.steps { list-style: none; margin: 0; padding: 0; }
+.steps li { padding: 6px 0 6px 26px; position: relative; color: var(--muted); border-bottom: 1px dashed var(--rule); }
+.steps li::before { content: "✓"; position: absolute; left: 4px; color: var(--accent); }
+.steps li.now { color: var(--text); }
+.steps li.now::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); left: 6px; top: 15px; animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .steps li.now::before { animation: none; } }
+
+.result { background: var(--paper); border: 1px solid var(--rule); border-top: 3px solid var(--accent); border-radius: 8px; padding: 24px 26px; }
+.result.stopped { border-top-color: var(--fix); }
+.result:focus { outline: none; } /* focus moves here for screen readers; the box is the cue */
+.result p { margin: 0 0 12px; }
+.good-title { font-size: .95rem; font-weight: 600; color: var(--later); margin: 6px 0 8px; }
+.strengths { list-style: none; margin: 0 0 20px; padding: 0; }
+.strengths li { border-left: 3px solid var(--later); padding: 2px 12px; margin-bottom: 8px; }
+.group { margin: 22px 0 0; }
+.group h3 { font-size: 1.05rem; font-weight: 600; margin: 0 0 8px; color: var(--heading); display: flex; align-items: center; gap: 8px; }
+.dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.g-fix .dot { background: var(--fix); } .g-worth .dot { background: var(--worth); } .g-later .dot { background: var(--later); }
+.group ul { list-style: none; margin: 0; padding: 0; }
+.group li { border-left: 4px solid; padding: 8px 14px; margin-bottom: 10px; background: var(--bg); border-radius: 0 6px 6px 0; }
+.g-fix li { border-color: var(--fix); } .g-worth li { border-color: var(--worth); } .g-later li { border-color: var(--later); }
+.group li strong { display: block; color: var(--heading); font-weight: 600; }
+.where { font-size: .82rem; color: var(--muted); }
+.empty { color: var(--muted); }
+.sign { color: var(--muted); font-size: .88rem; margin: 18px 0 0; padding-top: 12px; border-top: 1px dashed var(--rule); }
+
+.history ul { list-style: none; margin: 0; padding: 0; }
+.history li { display: flex; justify-content: space-between; gap: 12px; padding: 9px 2px; border-bottom: 1px dashed var(--rule); }
+.history li span:last-child { color: var(--muted); font-size: .88rem; white-space: nowrap; }
+
+@media (max-width: 640px) {
+  h1 { font-size: 1.45rem; }
+  .ask .row { flex-direction: column; align-items: stretch; }
+  #path { flex: none; }
+  .cap { justify-content: flex-start; }
+  .result { padding: 20px; }
+  .history li { flex-direction: column; gap: 2px; }
+}
+.history li .mono { font-size: .85rem; overflow-wrap: anywhere; }
