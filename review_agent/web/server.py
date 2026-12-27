@@ -7,7 +7,9 @@ Safety, because this server can start reviews that cost money and read local fol
 - it listens on 127.0.0.1 only, never on the network;
 - it answers only requests addressed to localhost (blocks DNS rebinding);
 - it starts a review only from a JSON request with no foreign Origin, so a web page you visit
-  can't start one behind your back.
+  can't start one behind your back;
+- it shows code only from files a finished review cited, inside the reviewed folder, under the
+  same rules as the agent's own guard. Browsers don't let another site read these answers.
 """
 
 from __future__ import annotations
@@ -29,12 +31,16 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from ..agent import DEFAULT_BUDGET_USD, DEFAULT_MODEL, ReviewResult, review
 from ..demo import DEMO_MODEL, make_demo_query
 from ..freeze import BENCH
+from ..guard import check_tool_call
+from ..lessons import LESSONS
 
 STATIC = Path(__file__).parent / "static"
 HOST = "127.0.0.1"
 DEFAULT_PORT = 8765
 MIN_CAP, MAX_CAP = 0.05, 5.00
 LOCAL_HOSTS = ["127.0.0.1", "localhost"]
+MAX_AROUND = 200  # lines either side of the cited line
+MAX_FILE_BYTES = 1_000_000
 
 
 class ReviewRequest(BaseModel):
@@ -109,6 +115,7 @@ def create_app(review_fn=review, *, demo: bool = False, model: str = DEFAULT_MOD
             "max_cap_usd": MAX_CAP,
             # In demo mode, suggest the codebase the sample review is about.
             "suggested_path": str(BENCH / "codebases" / "invoicing") if demo else "",
+            "lessons": LESSONS,
         }
 
     # The origin check runs before the body is read, so a foreign request gets a plain refusal.
@@ -151,8 +158,45 @@ def create_app(review_fn=review, *, demo: bool = False, model: str = DEFAULT_MOD
 
         return StreamingResponse(stream(), media_type="text/event-stream")
 
+    @app.get("/api/reviews/{job_id}/code")
+    async def code(job_id: int, file: str, line: int, around: int = 3) -> dict:
+        job = jobs.get(job_id)
+        if not job:
+            raise HTTPException(404, "No such review.")
+        if not job.result or job.result.status != "ok":
+            raise HTTPException(404, "This review has no code to show.")
+        if file not in {f.file for f in job.result.findings}:
+            raise HTTPException(404, "That file isn't part of this review.")
+        return excerpt(Path(job.path), file, line, around)
+
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
     return app
+
+
+def excerpt(root: Path, file: str, line: int, around: int = 3) -> dict:
+    """The lines around `line` in `file`, read from disk now, under the agent's own guard rules."""
+    root = root.resolve()
+    refused = check_tool_call(root, "Read", {"file_path": file})
+    if refused:
+        raise HTTPException(403, f"I can't show that file: {refused}.")
+    target = (root / file).resolve()
+    if not target.is_file():
+        raise HTTPException(404, "I can't find that file any more. Has it moved?")
+    if target.stat().st_size > MAX_FILE_BYTES:
+        raise HTTPException(413, "That file is too big to show here.")
+    lines = target.read_text(encoding="utf-8", errors="replace").splitlines()
+    if not 1 <= line <= len(lines):
+        raise HTTPException(409, "That line isn't in the file any more: it may have changed.")
+    around = max(0, min(around, MAX_AROUND))
+    start, end = max(1, line - around), min(len(lines), line + around)
+    return {
+        "file": file,
+        "line": line,
+        "start": start,
+        "end": end,
+        "total": len(lines),
+        "lines": lines[start - 1 : end],
+    }
 
 
 def check_same_origin(request: Request) -> None:

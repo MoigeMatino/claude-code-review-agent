@@ -66,8 +66,9 @@ make serve   # real reviews; each stops at the cap you set on the page
 
 Then open http://127.0.0.1:8765. Paste a folder, set the cap, and watch each step as it happens.
 The result opens with the answer ("Almost ready. Two things first."), then walks you through each
-problem one at a time: what could happen, why, and how to fix it. It runs on this computer only. Who it's for and
-why it looks this way: [docs/product.md](docs/product.md).
+problem one at a time, on your own code: what could happen, why, how to fix it, and the idea
+behind it. It runs on this computer only. Who it's for and why it looks this way:
+[docs/product.md](docs/product.md).
 
 ![The review page in demo mode](docs/design/serve-demo-light.png)
 
@@ -110,6 +111,7 @@ any live run. Results are reported as they come out.
 | `review_agent/freeze.py` | Fingerprints of the frozen benchmark |
 | `review_agent/web/` | `make serve`: the review page and its server |
 | `review_agent/demo.py` | `make demo`: the scripted Claude behind demo mode |
+| `review_agent/lessons.py` | "The idea behind it": one short lesson per kind of problem |
 | `bench/` | The benchmark: four codebases, 15 planted bugs, the answer key ([guide](bench/README.md)) |
 | `tests/` | Tests, with the fake Claude in `tests/fakes.py` |
 | `docs/` | The plan and the build log |

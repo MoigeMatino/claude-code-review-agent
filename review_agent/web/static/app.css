@@ -134,8 +134,27 @@ main { padding: 40px 28px 120px; }
 .note h2 { font-size: 1rem; margin: 26px 0 4px; }
 .note p { margin: 0; }
 .fix { white-space: pre-wrap; }
-.where { margin-top: 24px !important; color: var(--muted); font-size: .95rem; }
-.where .mono { color: var(--text); font-size: .9em; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+.code { margin: 22px 0 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--surface); }
+.code figcaption { display: flex; justify-content: space-between; gap: 12px; padding: 8px 14px; border-bottom: 1px solid var(--line); background: var(--sunk); font-size: 12.5px; color: var(--muted); }
+.code figcaption .mono { color: var(--text); }
+.code-lines { overflow-x: auto; padding: 6px 0; }
+.cl { display: flex; min-width: max-content; line-height: 1.85; }
+.cl .n { flex: none; width: 48px; padding-right: 14px; text-align: right; color: var(--faint); font: 12px/1.85 "IBM Plex Mono", monospace; user-select: none; }
+.cl code { white-space: pre; font-size: 12.8px; padding-right: 16px; }
+.cl.hit { background: color-mix(in srgb, var(--worth) 16%, transparent); }
+.cl.hit .n { color: var(--heading); }
+.bubble { position: relative; margin: 4px 16px 10px 62px; max-width: 40em; background: var(--teal-soft); color: var(--teal-ink); border-radius: 10px; padding: 10px 14px; font-size: 15px; line-height: 1.55; }
+.bubble::before { content: ""; position: absolute; left: 18px; top: -6px; width: 12px; height: 12px; background: var(--teal-soft); transform: rotate(45deg); }
+.more { color: var(--teal); font-size: 14px; padding: 8px 0 0; }
+.code-error { background: var(--sunk); border-radius: 10px; padding: 10px 14px; color: var(--muted); font-size: .93rem; margin: 18px 0 0 !important; }
+
+.lesson { margin-top: 28px; padding: 18px 20px; border: 1px dashed var(--line); border-radius: 12px; }
+.lesson-kicker { color: var(--teal) !important; font-size: 13px; font-weight: 600; margin: 0 0 2px !important; }
+.lesson h2 { margin: 0 0 4px !important; font-size: 1.02rem; }
+.lesson p { color: var(--muted); }
+.lesson a { display: inline-block; margin-top: 8px; color: var(--teal); font-weight: 600; font-size: 14px; text-underline-offset: 3px; }
 .walk-bar { position: fixed; left: 0; right: 0; bottom: 0; border-top: 1px solid var(--line);
   background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(8px); }
 .walk-bar .in { max-width: 780px; margin: 0 auto; padding: 14px 28px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -161,6 +180,7 @@ main { padding: 40px 28px 120px; }
   main { padding: 26px 16px 150px; }
   h1, .hero h1 { font-size: 1.5rem; }
   .note h1 { font-size: 1.4rem; }
+  .bubble { margin-left: 16px; }
   .hero, .note, .done-card { padding: 22px 20px; }
   .item { flex-wrap: wrap; }
   .item .go { margin-left: 20px; }

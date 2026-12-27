@@ -162,3 +162,19 @@ checklist rail (it read as a report card); notes in the margin of the code (ever
 at once); a printed report (too much); a chat with the reviewer (each question a paid call, it
 looks like every AI chat, and models cave when pushed back on). The reviewer's voice keeps the
 warmth of the chat at no extra cost.
+
+## 015. The page shows code only from cited files, read now, under the guard's rules
+
+Status: accepted (issue #17)
+
+The walk-through shows the lines around each problem. The server reads them from disk when asked,
+only for a finished review, only from files that review cited, and only if the agent's own guard
+would allow reading them (inside the folder, never a secrets file). `around` is capped at 200 lines
+either side; files over 1 MB aren't shown. A line that no longer exists is refused, not guessed.
+
+Each finding ends with "The idea behind it": one hand-written lesson per category, with a link to
+a short list of trusted sites.
+
+Rejected: a snapshot taken during the review (the reader wants their code now; it can come later);
+serving any file in the folder (the page doesn't need it, and it would make a file browser);
+lessons written by Claude per finding (cost, variation, and they could be wrong).
