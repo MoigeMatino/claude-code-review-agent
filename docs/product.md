@@ -74,3 +74,19 @@ buttons. **A serious look and a kind voice:** the friendliness is in the words, 
 
 Its own look on purpose: not the personal site's fonts or colours, and not the typefaces that have
 become the default look of AI products.
+
+### The layout (chosen 27 December)
+
+The first build used G1's single column of boxes, and in use it looked generic: a form, then a
+list of cards. Three layouts were tried with the same type and colours (build log
+[08](build-log/08-review-page.md)). **Chosen: J2, a checklist to work through.**
+
+- A dark rail on the left holds the folder, "Before your pull request: 1 of 2 done", the notes as
+  a checklist grouped by what to do, and what's good.
+- The main area shows **one thing at a time**: the question, then the steps, then one note in
+  full: what could happen, why, how to fix it, where.
+- Chosen because it's the calmest for a learner, to look at and to think about. One note at a time
+  is less to hold in your head than a page of them, and ticking them off is progress without
+  points.
+
+![The review page, light](design/serve-demo-light.png)

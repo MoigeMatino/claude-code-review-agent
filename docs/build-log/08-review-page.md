@@ -42,15 +42,18 @@ herself before billing is set up, so a demo mode joined the plan.
   steps (list files, read three, search, read the tests), calling the **real guard** on each, then
   returns a sample review of the invoicing codebase. That answer goes through the **real parser**.
   The sample's lines (50, 22, 89) and both strengths were checked against the code.
-- **The page** (`review_agent/web/static/`):
-  - the G1 design: IBM Plex Sans and Mono (included, with their licence), the chosen colours,
-    light and dark;
-  - the question, a folder box, the cap and three promises;
-  - live steps with the current one marked;
-  - a basic result: the summary, "What's good", and findings grouped "Fix before you open the PR",
-    "Worth fixing", "When you have time", each with its file, line and what could happen;
-  - signed with the model, steps, time and cost;
-  - this session's reviews.
+- **The page** (`review_agent/web/static/`), in the J2 layout (see "The redesign" below):
+  - G1's type and colours: IBM Plex Sans and Mono (included, with their licence), light and dark;
+  - a dark rail on the left: before a review, the three promises and this session's reviews;
+    during and after one, the folder, the checklist and what's good;
+  - the main area shows one thing at a time: the question, then the live steps with the current
+    one marked, then one note;
+  - the checklist groups notes "Fix before the PR", "Worth fixing", "When you have time", with
+    "Before your pull request: 1 of 2 done" above it;
+  - a note shows what could happen, why, how to fix it, where, and how sure the reviewer is.
+    "Done, next" ticks it and opens the next one. Ticks stay on the page only: saving answers is
+    #18;
+  - signed with the model, steps, time and cost.
   - A stopped review says why ("It reached your $0.50 cap before finishing…") and shows nothing
     else: an unfinished review isn't a result.
 - **19 new tests, 135 in all:**
@@ -73,6 +76,30 @@ herself before billing is set up, so a demo mode joined the plan.
 - Not tried: `make serve` against the real Claude. That needs billing (#9), and real reviews cost
   money.
 
+## The redesign
+
+Agatha ran `make demo` and didn't like it: it looked generic. The type and colours were the ones
+she chose (G1); the problem was the layout. One centred column of boxes, a form, then a list of
+cards is how most web forms and dashboards look, so nothing said "code review".
+
+Three layouts with the same type and colours, each built on one idea (screenshots in the
+inventions folder, `design-options/2026-12-27-generic/`):
+
+- **J1, notes beside your code:** your code in the middle, a numbered note in the margin of each
+  problem line.
+- **J2, a checklist to work through:** a dark rail with the checklist, one note at a time beside
+  it.
+- **J3, a printed report:** a large verdict, counts, numbered sections, no boxes.
+
+I recommended J1, as the one that couldn't be mistaken for another kind of app. Agatha chose J2:
+"cleaner, even for a learner. More bearable, visually and cognitively." J3 was "a bit much". She
+was right about who it's for: a junior about to open a pull request needs one thing at a time, and
+J1 puts every problem on the page at once. Decision 014.
+
+The rebuild was checked the same way, in headless Chrome. It found two more things, fixed: the
+full folder path took four lines of the rail (now the folder's name, with the path small beneath),
+and "Start another review" fell below the window (now in the folder box).
+
 ## What I learned
 
 - **A localhost server is not private by default.** Any website you visit can send requests to
@@ -84,7 +111,17 @@ herself before billing is set up, so a demo mode joined the plan.
   status handling real, makes the demo a true test of everything except the model. It also gives a
   free way to record demos (#23).
 
+- **"Looks generic" is usually layout, not fonts.** Changing type and colour five times hadn't
+  fixed it; changing what the page is built around did.
+- **Design for the learner's load, not the designer's taste.** My pick was the most distinctive
+  layout; the owner picked the one with the least to hold in your head, which fits the person
+  this is for.
+
 ## Questions you could be asked
+
+**Why show one note at a time?**
+The people this is for are often juniors. A page of problems at once is a wall to climb; one note,
+with a checklist beside it showing what's left, is a list to work through.
 
 **Why not React?**
 One page with a form, a list of steps and a result. Plain JavaScript does it with no build step

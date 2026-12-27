@@ -146,3 +146,17 @@ demo review returns the same sample.
 Rejected: a hosted page (it would need accounts and someone else's code on our server); a
 JavaScript framework (one page doesn't need a build step); a demo that skips the real code (it
 would show a page, not the product).
+
+## 014. The review page is a checklist with one note at a time
+
+Status: accepted (issue #16)
+
+The page keeps G1's type and colours but changes the layout. A dark rail holds the folder, the
+progress before the pull request, the notes as a checklist grouped by what to do, and what's
+good. The main area shows one thing at a time: the question, the steps, then one note in full.
+"Done, next" ticks a note and opens the next; ticks aren't saved until #18.
+
+Chosen by the owner over two others with the same type and colours (build log 08). Rejected: notes
+in the margin beside the code (the most distinctive, but every problem on screen at once is a lot
+for a learner); a printed report with a large verdict (too much); the first build's single column
+of cards (it looked generic).

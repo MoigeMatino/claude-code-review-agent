@@ -1,5 +1,6 @@
-/* The review page. Design: docs/product.md (G1): IBM Plex Sans and Mono, off-white and ink,
-   one deep teal, red/amber/green only for what to fix. Serious look, kind voice. */
+/* The review page. Design: docs/product.md (G1 type and colour, J2 layout): IBM Plex Sans and
+   Mono, off-white and ink, one deep teal, red/amber/green only for what to fix. A dark rail holds
+   the checklist; the main area shows one thing at a time. Serious look, kind voice. */
 
 @font-face { font-family: "IBM Plex Sans"; src: url(fonts/ibm-plex-sans-latin-400-normal.woff2) format("woff2"); font-weight: 400; font-display: swap; }
 @font-face { font-family: "IBM Plex Sans"; src: url(fonts/ibm-plex-sans-latin-600-normal.woff2) format("woff2"); font-weight: 600; font-display: swap; }
@@ -9,86 +10,139 @@
   --bg: #f6f6f3; --paper: #fff; --text: #1d2125; --muted: #5b6168; --rule: #dcdfe2;
   --accent: #145c57; --on-accent: #fff; --heading: #111417; --code: #f1f2f3;
   --fix: #b3261e; --worth: #8a5a00; --later: #2e6b3f; --focus: #145c57;
+  --fix-bg: #fbeceb; --worth-bg: #fbf3e2; --later-bg: #eef5f0;
+  /* The rail is dark in both themes, so its colours are fixed. */
+  --ink: #15201f; --ink-2: #1f2d2b; --ink-text: #dbe5e2; --ink-muted: #94aaa5; --ink-accent: #7cc8bf;
+  --ink-fix: #f2877e; --ink-worth: #e0b25c; --ink-later: #86c79d;
 }
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #121416; --paper: #1a1d20; --text: #e3e5e8; --muted: #9aa1a8; --rule: #2d3236;
     --accent: #7cc8bf; --on-accent: #0d1a19; --heading: #f3f4f5; --code: #22262a;
     --fix: #f2877e; --worth: #e0b25c; --later: #86c79d; --focus: #7cc8bf;
+    --fix-bg: #33201f; --worth-bg: #30291a; --later-bg: #1c2a22;
+    --ink: #0c1312; --ink-2: #172321;
   }
 }
 
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--text);
-  font: 16px/1.6 "IBM Plex Sans", system-ui, sans-serif; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--text); min-height: 100vh;
+  font: 16px/1.6 "IBM Plex Sans", system-ui, sans-serif;
+  display: grid; grid-template-columns: 340px minmax(0, 1fr); }
 .mono, input, code { font-family: "IBM Plex Mono", ui-monospace, monospace; font-variant-ligatures: none; }
-main, .top { max-width: 780px; margin: 0 auto; padding: 0 24px; }
-main { padding-bottom: 80px; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .skip { position: absolute; left: -9999px; }
-.skip:focus { left: 12px; top: 12px; background: var(--paper); padding: 8px 12px; }
+.skip:focus { left: 12px; top: 12px; background: var(--paper); padding: 8px 12px; z-index: 2; }
+h1 { font-weight: 600; color: var(--heading); font-size: 1.9rem; line-height: 1.2; letter-spacing: -.01em; margin: 0 0 22px; }
+h1:focus { outline: none; } /* focus moves to headings for screen readers */
+.label { font: 600 .72rem/1.4 "IBM Plex Sans", sans-serif; letter-spacing: .1em; text-transform: uppercase; margin: 0 0 8px; }
+.meta { font: 12px/1.5 "IBM Plex Mono", monospace; color: var(--muted); }
+button { font: 600 15px "IBM Plex Sans", sans-serif; border-radius: 4px; cursor: pointer; }
 
-.top { display: flex; align-items: center; gap: 14px; padding-top: 28px; padding-bottom: 36px; }
-.brand { font-weight: 600; font-size: 1.15rem; color: var(--heading); }
-.brand b { color: var(--accent); font-weight: 600; }
-.badge { font-size: .8rem; border: 1px solid var(--worth); color: var(--worth); padding: 2px 8px; border-radius: 4px; }
-.demo-note { border-left: 3px solid var(--worth); padding: 4px 14px; color: var(--muted); margin: 0 0 28px; }
+/* The rail */
+.rail { background: var(--ink); color: var(--ink-text); padding: 26px 24px;
+  position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+.rail :focus-visible { outline-color: var(--ink-accent); }
+.rail-part { display: flex; flex-direction: column; gap: 22px; min-height: calc(100% - 52px); }
+.brand-row { display: flex; align-items: center; gap: 10px; margin-bottom: 26px; }
+.brand { font-weight: 600; font-size: 1.1rem; color: #fff; }
+.brand b { color: var(--ink-accent); font-weight: 600; }
+.badge { font: 11px "IBM Plex Mono", monospace; border: 1px solid var(--ink-worth); color: var(--ink-worth); padding: 1px 7px; border-radius: 3px; }
+.rail .meta { color: var(--ink-muted); }
+.rail .label { color: var(--ink-muted); }
+.promises { list-style: none; margin: 0; padding: 0; font-size: .92rem; }
+.promises li { padding: 6px 0 6px 24px; position: relative; }
+.promises li::before { content: "✓"; position: absolute; left: 2px; color: var(--ink-accent); }
+.history ul { list-style: none; margin: 0; padding: 0; }
+.history li { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-top: 1px solid var(--ink-2); font-size: .9rem; }
+.history li .mono { overflow-wrap: anywhere; color: #fff; }
+.history li .meta { white-space: nowrap; }
 
-h1 { font-weight: 600; color: var(--heading); font-size: 1.75rem; line-height: 1.25; letter-spacing: -.01em; margin: 0 0 18px; }
-h2 { font-weight: 600; color: var(--heading); font-size: 1.25rem; margin: 0 0 12px; }
+.project { background: var(--ink-2); border-radius: 4px; padding: 12px 14px; }
+.project { display: flex; flex-direction: column; gap: 2px; }
+.project .mono { color: #fff; font-size: 14px; }
+.project .meta { overflow-wrap: anywhere; }
+.project .again { align-self: flex-start; margin-top: 10px; }
+.progress { font-size: .9rem; color: var(--ink-muted); }
+.bar { height: 4px; background: var(--ink-2); border-radius: 2px; margin-top: 6px; }
+.bar i { display: block; height: 100%; width: 0; background: var(--ink-accent); border-radius: 2px; transition: width .3s; }
+.checklist { display: flex; flex-direction: column; gap: 16px; }
+.group .label { display: flex; align-items: center; gap: 8px; }
+.group .label::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+.g-fix { --c: var(--ink-fix); } .g-worth { --c: var(--ink-worth); } .g-later { --c: var(--ink-later); }
+.group ul { list-style: none; margin: 0; padding: 0; }
+.group li { display: flex; align-items: flex-start; gap: 10px; padding: 0 0 0 12px; border-radius: 4px; }
+.group li:has(.pick[aria-current]) { background: var(--ink-2); box-shadow: inset 3px 0 var(--c); }
+.group input { flex: none; width: 16px; height: 16px; margin: 13px 0 0; accent-color: var(--ink-accent); cursor: pointer; }
+.pick { flex: 1; text-align: left; background: none; border: 0; color: var(--ink-text); font-weight: 400; font-size: .93rem; line-height: 1.4; padding: 10px 12px 10px 0; }
+.pick[aria-current] { color: #fff; }
+.pick .where { display: block; font: 11.5px "IBM Plex Mono", monospace; color: var(--ink-muted); margin-top: 3px; }
+.group li.done .pick > span:first-child { text-decoration: line-through; color: var(--ink-muted); }
+.group .empty { color: var(--ink-muted); font-size: .9rem; margin: 0 0 0 16px; }
+.good { margin-top: auto; border-top: 1px solid var(--ink-2); padding-top: 16px; }
+.good .label { color: var(--ink-later); }
+.good ul { list-style: none; margin: 0; padding: 0; font-size: .88rem; }
+.good li { margin: 0 0 8px; }
+.again { background: none; border: 1px solid var(--ink-muted); color: var(--ink-text); padding: 6px 12px; font-weight: 400; font-size: .85rem; }
 
-.ask { background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; padding: 18px; }
-.ask .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-.ask label { position: absolute; left: -9999px; }
-.ask input { font-size: 15px; padding: 11px 12px; border-radius: 6px; border: 1px solid var(--rule); background: var(--bg); color: var(--text); }
-#path { flex: 1 1 320px; min-width: 0; }
-.cap { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); }
-#cap { width: 92px; }
-.ask button { font: 600 16px "IBM Plex Sans", sans-serif; padding: 11px 20px; border-radius: 6px; border: 0; background: var(--accent); color: var(--on-accent); cursor: pointer; }
+/* The main area */
+main { padding: 44px 56px 72px; max-width: 920px; width: 100%; }
+.demo-note { border-left: 3px solid var(--worth); padding: 4px 14px; color: var(--muted); margin: 0 0 30px; font-size: .95rem; }
+.ask label { display: block; font-size: .9rem; color: var(--muted); margin: 0 0 6px; }
+.ask input { font-size: 15px; padding: 12px 13px; border-radius: 4px; border: 1px solid var(--rule); background: var(--paper); color: var(--text); }
+#path { width: 100%; }
+.ask .row { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-top: 18px; }
+.cap { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
+#cap { width: 100px; }
+.ask button, .primary { padding: 12px 22px; border: 0; background: var(--accent); color: var(--on-accent); }
 .ask button:disabled { opacity: .55; cursor: wait; }
-.error { color: var(--fix); margin: 8px 2px 0; min-height: 0; }
+.error { color: var(--fix); margin: 10px 0 0; }
 .error:empty { display: none; }
-.promises { display: flex; flex-wrap: wrap; gap: 6px 18px; list-style: none; margin: 12px 2px 0; padding: 0; color: var(--muted); font-size: .88rem; }
-.promises li::before { content: "✓ "; color: var(--accent); }
 
-.working, .result, .history { margin-top: 40px; }
+.eyebrow { font: 12px/1.4 "IBM Plex Mono", monospace; letter-spacing: .04em; text-transform: uppercase; color: var(--accent); margin: 0 0 10px; }
 .steps { list-style: none; margin: 0; padding: 0; }
-.steps li { padding: 6px 0 6px 26px; position: relative; color: var(--muted); border-bottom: 1px dashed var(--rule); }
+.steps li { padding: 8px 0 8px 28px; position: relative; color: var(--muted); border-bottom: 1px solid var(--rule); }
 .steps li::before { content: "✓"; position: absolute; left: 4px; color: var(--accent); }
 .steps li.now { color: var(--text); }
-.steps li.now::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); left: 6px; top: 15px; animation: pulse 1.2s ease-in-out infinite; }
+.steps li.now::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); left: 6px; top: 17px; animation: pulse 1.2s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: .25; } }
-@media (prefers-reduced-motion: reduce) { .steps li.now::before { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .steps li.now::before { animation: none; } .bar i { transition: none; } }
 
-.result { background: var(--paper); border: 1px solid var(--rule); border-top: 3px solid var(--accent); border-radius: 8px; padding: 24px 26px; }
-.result.stopped { border-top-color: var(--fix); }
-.result:focus { outline: none; } /* focus moves here for screen readers; the box is the cue */
-.result p { margin: 0 0 12px; }
-.good-title { font-size: .95rem; font-weight: 600; color: var(--later); margin: 6px 0 8px; }
-.strengths { list-style: none; margin: 0 0 20px; padding: 0; }
-.strengths li { border-left: 3px solid var(--later); padding: 2px 12px; margin-bottom: 8px; }
-.group { margin: 22px 0 0; }
-.group h3 { font-size: 1.05rem; font-weight: 600; margin: 0 0 8px; color: var(--heading); display: flex; align-items: center; gap: 8px; }
-.dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
-.g-fix .dot { background: var(--fix); } .g-worth .dot { background: var(--worth); } .g-later .dot { background: var(--later); }
-.group ul { list-style: none; margin: 0; padding: 0; }
-.group li { border-left: 4px solid; padding: 8px 14px; margin-bottom: 10px; background: var(--bg); border-radius: 0 6px 6px 0; }
-.g-fix li { border-color: var(--fix); } .g-worth li { border-color: var(--worth); } .g-later li { border-color: var(--later); }
-.group li strong { display: block; color: var(--heading); font-weight: 600; }
-.where { font-size: .82rem; color: var(--muted); }
-.empty { color: var(--muted); }
-.sign { color: var(--muted); font-size: .88rem; margin: 18px 0 0; padding-top: 12px; border-top: 1px dashed var(--rule); }
+.result:focus { outline: none; }
+.summary { display: flex; gap: 20px; align-items: flex-start; justify-content: space-between; padding-bottom: 22px; border-bottom: 1px solid var(--rule); margin-bottom: 30px; }
+.summary p { margin: 0; font-size: 1.04rem; }
+.summary .meta { white-space: nowrap; margin-top: 4px; }
 
-.history ul { list-style: none; margin: 0; padding: 0; }
-.history li { display: flex; justify-content: space-between; gap: 12px; padding: 9px 2px; border-bottom: 1px dashed var(--rule); }
-.history li span:last-child { color: var(--muted); font-size: .88rem; white-space: nowrap; }
+.note { --c: var(--accent); --c-bg: var(--code); }
+.note.g-fix { --c: var(--fix); --c-bg: var(--fix-bg); }
+.note.g-worth { --c: var(--worth); --c-bg: var(--worth-bg); }
+.note.g-later { --c: var(--later); --c-bg: var(--later-bg); }
+.note .eyebrow { color: var(--c); }
+.happen { background: var(--c-bg); border-left: 4px solid var(--c); border-radius: 0 4px 4px 0; padding: 14px 20px; margin-bottom: 8px; }
+.happen .label { color: var(--c); display: block; margin-bottom: 2px; }
+.happen p { margin: 0; font-size: 1.08rem; color: var(--heading); }
+.row { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 18px; padding: 16px 0 0; }
+.row .k { color: var(--muted); font-size: .92rem; padding-top: 1px; }
+.row p { margin: 0; }
+.row .fix { white-space: pre-wrap; }
+.row .mono { font-size: 14px; }
+.actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 30px; padding-top: 20px; border-top: 1px solid var(--rule); }
+.secondary { padding: 11px 16px; background: var(--paper); border: 1px solid var(--rule); color: var(--text); font-weight: 400; }
+.actions .meta { margin-left: auto; }
+.message h1 { font-size: 1.5rem; }
 
-@media (max-width: 640px) {
-  h1 { font-size: 1.45rem; }
+/* Phones and narrow windows: the rail goes on top and stops being sticky. */
+@media (max-width: 820px) {
+  body { display: block; }
+  .rail { position: static; height: auto; padding: 20px; }
+  .rail-part { min-height: 0; }
+  .brand-row { margin-bottom: 16px; }
+  .good { margin-top: 0; }
+  main { padding: 28px 20px 56px; }
+  h1 { font-size: 1.5rem; }
+  .summary { flex-direction: column; gap: 6px; }
+  .row { grid-template-columns: 1fr; gap: 2px; }
   .ask .row { flex-direction: column; align-items: stretch; }
-  #path { flex: none; }
-  .cap { justify-content: flex-start; }
-  .result { padding: 20px; }
-  .history li { flex-direction: column; gap: 2px; }
+  .actions .meta { margin-left: 0; width: 100%; }
 }
-.history li .mono { font-size: .85rem; overflow-wrap: anywhere; }
