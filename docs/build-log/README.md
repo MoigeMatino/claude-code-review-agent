@@ -26,3 +26,4 @@ In between: the plan, what was done, how it works, how it was checked, and what 
 | 07 | [What could happen, and what was done well](07-impact-and-strengths.md) | #31 | Findings say what could happen to a user; up to three strengths, never scored; old-shape answers refused |
 | 08 | [The review page, and a demo you can try](08-review-page.md) | #16 | `make serve` and `make demo`: live steps, a ready check and a walk-through, localhost only, protected from other sites |
 | 09 | [The walk-through on your code](09-code-and-lessons.md) | #17 | The lines around each problem, read from disk under the guard's rules; "the idea behind it", one lesson per category |
+| 10 | [Try this instead: the fix as code](10-fix-as-code.md) | #36 | The fix as code when it's small and certain, old lines from disk above the new ones; never scored |

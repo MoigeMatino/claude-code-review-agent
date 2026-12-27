@@ -8,6 +8,7 @@ SEVERITIES = ("critical", "high", "medium", "low")
 CATEGORIES = ("correctness", "security", "reliability", "performance", "maintainability")
 CONFIDENCES = ("high", "medium", "low")
 MAX_STRENGTHS = 3
+MAX_FIX_LINES = 20  # a fix shown as code replaces at most this many lines
 
 # JSON Schema the model's final answer must match (passed to the SDK as output_format).
 REVIEW_SCHEMA: dict = {
@@ -32,6 +33,8 @@ REVIEW_SCHEMA: dict = {
                     "explanation",
                     "suggestion",
                     "confidence",
+                    "fix_code",
+                    "fix_lines",
                 ],
                 "properties": {
                     "title": {"type": "string"},
@@ -43,6 +46,10 @@ REVIEW_SCHEMA: dict = {
                     "explanation": {"type": "string"},
                     "suggestion": {"type": "string"},
                     "confidence": {"type": "string", "enum": list(CONFIDENCES)},
+                    # The fix as code, only when it's small and certain: the lines that replace
+                    # `fix_lines` lines starting at `line`. Empty code and 0 lines otherwise.
+                    "fix_code": {"type": "string"},
+                    "fix_lines": {"type": "integer", "minimum": 0, "maximum": MAX_FIX_LINES},
                 },
             },
         },
@@ -65,6 +72,8 @@ class Finding:
     explanation: str
     suggestion: str
     confidence: str
+    fix_code: str = ""  # replaces `fix_lines` lines from `line`; "" when there's no exact fix
+    fix_lines: int = 0  # never scored, like the suggestion
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -75,6 +84,22 @@ class Review:
     summary: str
     strengths: list[str]  # what was done well; never scored
     findings: list[Finding]
+
+
+def check_fix(i: int, finding: Finding) -> None:
+    """A fix as code comes with how many lines it replaces, and neither comes alone."""
+    code, count = finding.fix_code, finding.fix_lines
+    if not isinstance(code, str):
+        raise InvalidReview(f"finding {i}: fix_code must be text")
+    if not isinstance(count, int) or isinstance(count, bool) or not 0 <= count <= MAX_FIX_LINES:
+        raise InvalidReview(
+            f"finding {i}: fix_lines must be a whole number from 0 to {MAX_FIX_LINES}"
+        )
+    if bool(code.strip()) != bool(count):
+        raise InvalidReview(
+            f"finding {i}: fix_code and fix_lines go together: code that replaces 1 to "
+            f"{MAX_FIX_LINES} lines, or no code and 0"
+        )
 
 
 def parse_review(data: object) -> Review:
@@ -112,6 +137,7 @@ def parse_review(data: object) -> Review:
             raise InvalidReview(f"finding {i}: unknown confidence {finding.confidence!r}")
         if not isinstance(finding.line, int) or isinstance(finding.line, bool) or finding.line < 0:
             raise InvalidReview(f"finding {i}: line must be a whole number")
+        check_fix(i, finding)
         findings.append(finding)
     order = {s: n for n, s in enumerate(SEVERITIES)}
     findings.sort(key=lambda f: (order[f.severity], f.file, f.line))

@@ -11,6 +11,11 @@ happen to someone using the app if it ships (impact), why it happens (explanatio
 fix (suggestion), and how confident you are. Leave out style preferences and anything a linter
 would catch.
 
+When the fix is small and you are sure of the exact code, also give it as code: fix_code holds the
+lines that should replace the fix_lines lines starting at the line you cite, indented exactly as
+they would be in the file. Otherwise leave fix_code empty and fix_lines 0. Never write code for
+lines you haven't read.
+
 Also name up to three things the code does well, each specific and tied to where it is in the
 code. Only real strengths: if nothing stands out, return none. Praise is not a finding.
 

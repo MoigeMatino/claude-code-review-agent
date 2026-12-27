@@ -338,3 +338,39 @@ def test_every_category_has_a_lesson_with_a_trusted_link():
 
 def test_the_page_gets_the_lessons(client_for):
     assert client_for().get("/api/config").json()["lessons"] == LESSONS
+
+
+# --- Try this instead (#36) ---
+
+
+def test_span_returns_every_line_a_fix_replaces(client_for, tmp_path):
+    cart_file(tmp_path)
+    client = client_for()
+    job_id = finished_review(client, tmp_path)
+    data = client.get(
+        f"/api/reviews/{job_id}/code",
+        params={"file": "shop/cart.py", "line": 42, "around": 1, "span": 3},
+    ).json()
+    assert (data["start"], data["line"], data["span"], data["end"]) == (41, 42, 3, 45)
+
+
+@pytest.mark.parametrize("span, status", [(0, 400), (server.MAX_FIX_LINES + 1, 400), (20, 409)])
+def test_a_span_out_of_range_is_refused(client_for, tmp_path, span, status):
+    cart_file(tmp_path)  # 60 lines: lines 42 to 61 run past the end
+    client = client_for()
+    job_id = finished_review(client, tmp_path)
+    params = {"file": "shop/cart.py", "line": 42, "span": span}
+    assert client.get(f"/api/reviews/{job_id}/code", params=params).status_code == status
+
+
+def test_the_demo_fixes_replace_real_lines_and_keep_their_indentation():
+    root = BENCH / "codebases" / "invoicing"
+    demo = asyncio.run(review(root, query_fn=make_demo_query(delay=0)))
+    fixes = [f for f in demo.findings if f.fix_code]
+    assert [f.line for f in fixes] == [50, 22]  # the N+1 fix stays in words
+    for f in fixes:
+        before = server.excerpt(root, f.file, f.line, around=0, span=f.fix_lines)["lines"]
+        after = f.fix_code.splitlines()
+        assert before != after
+        indent = len(before[0]) - len(before[0].lstrip())
+        assert len(after[0]) - len(after[0].lstrip()) == indent

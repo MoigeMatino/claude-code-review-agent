@@ -178,3 +178,17 @@ a short list of trusted sites.
 Rejected: a snapshot taken during the review (the reader wants their code now; it can come later);
 serving any file in the folder (the page doesn't need it, and it would make a file browser);
 lessons written by Claude per finding (cost, variation, and they could be wrong).
+
+## 016. A fix is given as code only when it's small and certain, and is never scored
+
+Status: accepted (issue #36)
+
+Each finding has two required fields: `fix_code`, the lines that replace the cited ones, and
+`fix_lines`, how many they replace (0 to 20). Both are empty ("" and 0) unless the fix is small and
+the agent is sure of the exact code; the parser refuses one without the other. The page shows the
+old lines read from disk above the new ones, so the "before" is always true. Scoring ignores both
+fields.
+
+Rejected: always asking for code (a confident wrong fix teaches the wrong thing); a diff written by
+the model (it can disagree with the file); optional fields (the model could skip deciding, and old
+answers would pass unnoticed).

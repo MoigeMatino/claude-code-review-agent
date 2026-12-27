@@ -147,6 +147,11 @@ main { padding: 40px 28px 120px; }
 .cl.hit .n { color: var(--heading); }
 .bubble { position: relative; margin: 4px 16px 10px 62px; max-width: 40em; background: var(--teal-soft); color: var(--teal-ink); border-radius: 10px; padding: 10px 14px; font-size: 15px; line-height: 1.55; }
 .bubble::before { content: ""; position: absolute; left: 18px; top: -6px; width: 12px; height: 12px; background: var(--teal-soft); transform: rotate(45deg); }
+.try { margin-top: 12px; }
+.cl.del { background: color-mix(in srgb, var(--fix) 12%, transparent); }
+.cl.add { background: color-mix(in srgb, var(--later) 14%, transparent); }
+.cl.del .n, .cl.add .n { width: 62px; }
+.cl.del .n { color: var(--fix); } .cl.add .n { color: var(--later); }
 .more { color: var(--teal); font-size: 14px; padding: 8px 0 0; }
 .code-error { background: var(--sunk); border-radius: 10px; padding: 10px 14px; color: var(--muted); font-size: .93rem; margin: 18px 0 0 !important; }
 

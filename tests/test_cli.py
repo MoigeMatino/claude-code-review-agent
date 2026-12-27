@@ -1,3 +1,4 @@
+import dataclasses
 import json
 
 from review_agent.agent import ReviewResult
@@ -69,3 +70,16 @@ def test_flags_reach_the_review(capsys):
         "focus": "auth",
         "on_progress": None,
     }
+
+
+def test_prints_a_fix_given_as_code(capsys):
+    result = reviewed()
+    first = dataclasses.replace(result.findings[0], fix_code="    x = 1\n    y = 2", fix_lines=2)
+    main(["."], review_fn=fake_review(dataclasses.replace(result, findings=[first])))
+    out = capsys.readouterr().out
+    assert "    Try this instead (lines 42-43):\n      |     x = 1\n      |     y = 2" in out
+
+
+def test_a_fix_in_words_only_prints_no_code(capsys):
+    main(["."], review_fn=fake_review(reviewed()))
+    assert "Try this instead" not in capsys.readouterr().out

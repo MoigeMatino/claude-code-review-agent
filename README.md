@@ -26,6 +26,8 @@ What's good:
     What could happen: Customers get the discount twice and pay too little.
     Why: apply_discount runs in both add() and total().
     Fix: Apply it once, in total().
+    Try this instead (line 42):
+      |         return self.subtotal()
 
 claude-sonnet-5-6 · 6 turns · $0.0123 · 8.4s
 ```
