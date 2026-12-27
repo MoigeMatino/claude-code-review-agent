@@ -65,9 +65,8 @@ make serve   # real reviews; each stops at the cap you set on the page
 ```
 
 Then open http://127.0.0.1:8765. Paste a folder, set the cap, and watch each step as it happens.
-The result is a checklist to work through: what to fix before the pull request, what's worth
-fixing, and what can wait, with one note at a time showing what could happen, why, and how to fix
-it. It runs on this computer only. Who it's for and
+The result opens with the answer ("Almost ready. Two things first."), then walks you through each
+problem one at a time: what could happen, why, and how to fix it. It runs on this computer only. Who it's for and
 why it looks this way: [docs/product.md](docs/product.md).
 
 ![The review page in demo mode](docs/design/serve-demo-light.png)

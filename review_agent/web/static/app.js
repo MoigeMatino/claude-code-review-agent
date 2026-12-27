@@ -1,31 +1,42 @@
-// The review page: start a review, show what it's doing as it happens, then a checklist to
-// work through, one note at a time. Plain JavaScript, no build step. Every piece of text from
-// a review goes in via textContent, never as HTML.
+// The review page. Start a review, see what it's doing, then a ready check ("am I ready?") and a
+// walk-through of each problem, one at a time, in the reviewer's voice. Plain JavaScript, no
+// build step. Every piece of text from a review goes in via textContent, never as HTML.
 
 const $ = (id) => document.getElementById(id);
 const money = (n) => `$${Number(n).toFixed(2)}`;
+const WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
+const count = (n, one, many) => `${WORDS[n] || n} ${n === 1 ? one : many}`;
+const lower = (s) => s.charAt(0).toLowerCase() + s.slice(1);
 
 const GROUPS = [
-  { key: "fix", title: "Fix before the PR", severities: ["critical", "high"] },
-  { key: "worth", title: "Worth fixing", severities: ["medium"] },
-  { key: "later", title: "When you have time", severities: ["low"] },
+  { key: "fix", title: "Before your pull request", note: "These would hurt someone using your app.", severities: ["critical", "high"] },
+  { key: "worth", title: "Worth fixing", note: "Not urgent, but they'll bite later.", severities: ["medium"] },
+  { key: "later", title: "When you have time", note: "Small things.", severities: ["low"] },
 ];
 
-const SURE = { high: "I'm sure", medium: "Fairly sure", low: "Not sure: worth a check" };
+const SURE = { high: "I'm sure about this", medium: "I'm fairly sure", low: "I'm not sure; worth a look" };
+const ANSWER = { got: "Got it", later: "Later", nope: "Not a problem here" };
+
+// What the reviewer says as it opens each note: the first one, then the rest.
+const SAY = {
+  fix: ["Let's start with the one that matters most.", "Next, also before your pull request."],
+  worth: ["Nothing here has to wait for your pull request, but this one's worth fixing.",
+    "This can wait until after your pull request, but it's worth fixing."],
+  later: ["Just a small one.", "A small one, for when you have time."],
+};
 
 // What a stopped review says. Never "nothing to fix": an unfinished review isn't a result.
 const STOPPED = {
   over_budget: (r, cap) =>
-    `It reached your ${money(cap)} cap before finishing. An unfinished review isn't a result, so nothing is shown. Try again with a higher cap.`,
-  max_turns: () => "It ran out of steps before finishing, so nothing is shown.",
-  invalid_output: (r) => `Its answer didn't have the shape it must have, so it isn't shown. (${r.error})`,
-  error: (r) => `It couldn't run: ${r.error}`,
+    `I reached your ${money(cap)} cap before finishing. An unfinished review isn't a result, so I'm not showing one. Try again with a higher cap.`,
+  max_turns: () => "I ran out of steps before finishing, so I'm not showing a result.",
+  invalid_output: (r) => `My answer didn't have the shape it must have, so I'm not showing it. (${r.error})`,
+  error: (r) => `I couldn't run: ${r.error}`,
 };
 
 let config = { default_cap_usd: 0.5 };
-// The open review: its notes in checklist order, which one is showing, and which are ticked.
-// Ticks live on this page only; saving answers comes later (#18).
-let review = { notes: [], current: 0, done: new Set() };
+// The open review. Answers live on this page only; saving them comes with #18.
+let review = { notes: [], answers: new Map(), current: 0 };
 
 function el(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
@@ -38,22 +49,29 @@ function el(tag, attrs = {}, ...children) {
   return node;
 }
 
-function sentence(step) {
-  // "read invoicing/store.py" -> "Read invoicing/store.py"
-  return step.charAt(0).toUpperCase() + step.slice(1);
-}
-
 function groupOf(finding) {
   return GROUPS.find((g) => g.severities.includes(finding.severity)) || GROUPS[2];
 }
 
-// Which part of the page is showing: "start", "working" or "result".
-function screen(name) {
-  $("start").hidden = name !== "start";
-  $("working").hidden = name !== "working";
-  $("result").hidden = name !== "result";
-  $("rail-start").hidden = name !== "start";
-  $("rail-review").hidden = name === "start";
+function short(path) {
+  return path.replace(/\/+$/, "").split("/").pop();
+}
+
+function chip(text, cls = "") {
+  return el("span", { class: `chip ${cls}` }, text);
+}
+
+function dot(key) {
+  return el("span", { class: `dot g-${key}`, "aria-hidden": "true" });
+}
+
+// Show one view, and move focus to its heading for keyboard and screen-reader users.
+function view(name, focusId) {
+  for (const id of ["start", "working", "overview", "walk", "ready"]) $(id).hidden = id !== name;
+  $("walk-bar").hidden = name !== "walk";
+  $("steps-nav").hidden = name !== "walk";
+  window.scrollTo(0, 0);
+  if (focusId) $(focusId).focus();
 }
 
 async function init() {
@@ -67,12 +85,20 @@ async function init() {
     $("path").value = config.suggested_path;
   }
   $("ask").addEventListener("submit", start);
-  $("again").addEventListener("click", () => {
-    screen("start");
-    refreshHistory();
-    $("path").focus();
-  });
-  screen("start");
+  for (const b of document.querySelectorAll(".again")) b.addEventListener("click", startAgain);
+  $("begin").addEventListener("click", () => open(firstOpen()));
+  $("to-overview").addEventListener("click", overview);
+  $("back").addEventListener("click", overview);
+  $("next").addEventListener("click", () => answer("got"));
+  $("later").addEventListener("click", () => answer("later"));
+  $("nope").addEventListener("click", () => answer("nope"));
+  view("start");
+  refreshHistory();
+}
+
+function startAgain() {
+  $("context").replaceChildren();
+  view("start", "path");
   refreshHistory();
 }
 
@@ -102,160 +128,160 @@ async function start(event) {
 }
 
 function watch(job) {
-  screen("working");
-  $("project-name").textContent = short(job.path);
-  $("project-path").textContent = job.path;
-  $("project-meta").textContent = `stops at ${money(job.cap_usd)}`;
-  for (const id of ["progress", "good"]) $(id).hidden = true;
-  $("checklist").replaceChildren();
-  $("again").hidden = true;
+  $("context").replaceChildren(chip(short(job.path), "mono"), chip(`stops at ${money(job.cap_usd)}`));
   const steps = $("steps");
-  steps.replaceChildren(el("li", { class: "now" }, "Starting the review"));
+  steps.replaceChildren(el("li", { class: "now" }, "Getting started"));
+  view("working", "working-title");
 
   const source = new EventSource(`/api/reviews/${job.id}/events`);
   source.addEventListener("progress", (e) => {
     const { text } = JSON.parse(e.data);
     steps.querySelector(".now")?.classList.remove("now");
-    steps.append(el("li", { class: "now" }, sentence(text)));
+    steps.append(el("li", { class: "now" }, text.charAt(0).toUpperCase() + text.slice(1)));
   });
   source.addEventListener("done", (e) => {
     source.close();
-    show(JSON.parse(e.data).result, job);
+    received(JSON.parse(e.data).result, job);
   });
 }
 
-function show(r, job) {
-  screen("result");
-  $("again").hidden = false;
+function received(r, job) {
   const secs = (r.duration_ms / 1000).toFixed(0);
-  $("project-meta").textContent = `${r.turns} steps · ${money(r.cost_usd)} of ${money(job.cap_usd)}`;
+  $("context").replaceChildren(chip(short(job.path), "mono"),
+    chip(`${r.turns} steps · ${secs} s · ${money(r.cost_usd)}`));
   $("sign").textContent =
-    `${r.model || config.model} · ${secs} s` +
-    (r.refused_calls.length ? ` · ${r.refused_calls.length} refused by the guard` : "");
-  $("note").hidden = true;
-  $("message").hidden = true;
+    `Reviewed by ${r.model || config.model} in ${secs} seconds, for ${money(r.cost_usd)} of your ${money(job.cap_usd)} cap.` +
+    (r.refused_calls.length ? ` ${count(r.refused_calls.length, "step was", "steps were")} refused by the guard.` : "");
+  review = {
+    ok: r.status === "ok",
+    stopped: r.status === "ok" ? "" : (STOPPED[r.status] || STOPPED.error)(r, job.cap_usd),
+    summary: r.summary || "",
+    strengths: r.strengths || [],
+    notes: r.status === "ok"
+      ? GROUPS.flatMap((g) => r.findings.filter((f) => g.severities.includes(f.severity)))
+      : [],
+    answers: new Map(),
+    current: 0,
+  };
+  overview();
+  refreshHistory();
+}
 
-  if (r.status !== "ok") {
-    $("summary").textContent = "This review didn't finish.";
-    message("Nothing to show", (STOPPED[r.status] || STOPPED.error)(r, job.cap_usd));
-  } else {
-    $("summary").textContent = r.summary;
-    const good = r.strengths || [];
-    $("good").hidden = !good.length;
-    $("good-list").replaceChildren(...good.map((s) => el("li", {}, s)));
-    review = {
-      notes: GROUPS.flatMap((g) => r.findings.filter((f) => g.severities.includes(f.severity))),
-      current: 0,
-      done: new Set(),
-    };
-    if (review.notes.length) {
-      drawChecklist();
-      pick(0, false);
-    } else {
-      message("Nothing to fix", "Nothing here needs changing before your pull request.");
-    }
+// The ready check: the answer to "am I ready?" first, then what's in the way.
+function overview() {
+  const fix = review.notes.filter((f) => groupOf(f).key === "fix").length;
+  const rest = review.notes.length - fix;
+  let verdict;
+  let begin = "";
+  if (!review.ok) verdict = "This review didn't finish";
+  else if (fix) [verdict, begin] = [`Almost ready. ${count(fix, "thing", "things")} first.`, "Walk me through it →"];
+  else if (rest) [verdict, begin] = ["Ready for your pull request.", `Look at the ${rest === 1 ? "one thing" : "rest"} →`];
+  else verdict = "You're good to go.";
+
+  $("verdict").textContent = verdict;
+  $("letter").textContent = review.ok ? review.summary : review.stopped;
+  if (begin && review.answers.size) {
+    begin = review.answers.size === review.notes.length ? "Go through them again →" : "Carry on →";
   }
-  $("result").focus();
-}
+  $("begin").textContent = begin;
+  $("begin").hidden = !begin;
+  $("good").hidden = !review.strengths.length;
+  $("good-list").replaceChildren(...review.strengths.map((s) => el("li", {}, s)));
 
-function message(title, text) {
-  $("message").replaceChildren(el("h1", {}, title), el("p", {}, text));
-  $("message").hidden = false;
-}
-
-function drawChecklist() {
-  const fixCount = review.notes.filter((f) => groupOf(f).key === "fix").length;
-  const fixDone = review.notes.filter((f, i) => groupOf(f).key === "fix" && review.done.has(i)).length;
-  $("progress").hidden = false;
-  $("progress-text").textContent = fixCount
-    ? `Before your pull request: ${fixDone} of ${fixCount} done`
-    : "Nothing to fix before your pull request";
-  $("progress-bar").style.width = fixCount ? `${(100 * fixDone) / fixCount}%` : "100%";
-
-  $("checklist").replaceChildren(...GROUPS.map((g) => {
+  $("groups").replaceChildren(...GROUPS.map((g) => {
     const items = review.notes.map((f, i) => [f, i]).filter(([f]) => groupOf(f) === g);
-    const list = items.length
-      ? el("ul", {}, ...items.map(([f, i]) => {
-          const box = el("input", { type: "checkbox", "aria-label": `Done: ${f.title}` });
-          box.checked = review.done.has(i);
-          box.addEventListener("change", () => tick(i, box.checked));
-          const button = el("button", { type: "button", class: "pick", onclick: () => pick(i) },
-            el("span", {}, f.title), el("span", { class: "where" }, `${short(f.file)}:${f.line}`));
-          if (i === review.current) button.setAttribute("aria-current", "true");
-          return el("li", { class: review.done.has(i) ? "done" : "" }, box, button);
-        }))
-      : el("p", { class: "empty" }, "Nothing this time.");
-    return el("section", { class: `group g-${g.key}` }, el("h2", { class: "label" }, g.title), list);
+    if (!items.length) return "";
+    return el("section", { class: "group", "aria-labelledby": `group-${g.key}` },
+      el("h2", { id: `group-${g.key}` }, g.title),
+      el("p", { class: "group-note" }, g.note),
+      ...items.map(([f, i]) => card(f, i, g)));
   }));
+  view("overview", "verdict");
 }
 
-function short(path) {
-  return path.split("/").pop();
+function card(f, i, g) {
+  const given = review.answers.get(i);
+  const chips = el("div", { class: "chips" }, chip(`${short(f.file)}:${f.line}`, "mono"),
+    chip(SURE[f.confidence] || ""));
+  if (given) chips.append(chip(ANSWER[given], `answer a-${given}`));
+  return el("article", { class: `card item g-${g.key}${given ? " answered" : ""}` },
+    el("span", { class: "bar", "aria-hidden": "true" }),
+    el("div", { class: "body" }, el("h3", {}, f.title), el("p", {}, f.impact), chips),
+    el("button", { type: "button", class: "plain go", onclick: () => open(i),
+      "aria-label": `Walk me through it: ${f.title}` }, given ? "Look again →" : "Walk me through it →"));
 }
 
-function tick(i, on) {
-  if (on) review.done.add(i);
-  else review.done.delete(i);
-  drawChecklist();
-  if (i === review.current) pick(i, false);
+function firstOpen() {
+  const i = review.notes.findIndex((_, n) => !review.answers.has(n));
+  return i < 0 ? 0 : i;
 }
 
-function nextOpen(after) {
-  const n = review.notes.length;
-  for (let step = 1; step <= n; step++) {
-    const i = (after + step) % n;
-    if (!review.done.has(i)) return i;
-  }
-  return -1;
-}
-
-function pick(i, moveFocus = true) {
+// The walk-through: one note, introduced by the reviewer.
+function open(i) {
   review.current = i;
   const f = review.notes[i];
   const g = groupOf(f);
-  const inGroup = review.notes.filter((x) => groupOf(x) === g);
-  const position = inGroup.indexOf(f) + 1;
-  const isDone = review.done.has(i);
-  const next = nextOpen(i);
+  $("say").textContent = SAY[g.key][i === 0 ? 0 : 1];
+  $("note-chips").replaceChildren(el("span", { class: `chip group-chip g-${g.key}` }, dot(g.key), g.title),
+    chip(SURE[f.confidence] || ""));
+  $("note-title").textContent = f.title;
+  $("impact").textContent = f.impact;
+  $("why").textContent = f.explanation;
+  $("fix").textContent = f.suggestion;
+  $("where").replaceChildren("In ", el("span", { class: "mono" }, f.file), `, line ${f.line}`);
+  $("next").textContent = i === review.notes.length - 1 ? "Got it, finish" : "Got it, next";
+  drawSteps();
+  view("walk", "note-title");
+}
 
-  const title = el("h1", { tabindex: "-1" }, f.title);
-  const actions = el("div", { class: "actions" });
-  if (!isDone) {
-    actions.append(el("button", { type: "button", class: "primary", onclick: () => {
-      tick(i, true);
-      const n = nextOpen(i);
-      if (n >= 0) pick(n);
-    } }, next >= 0 && next !== i ? "Done, next" : "Done"));
-  }
-  if (next >= 0 && next !== i) {
-    actions.append(el("button", { type: "button", class: "secondary", onclick: () => pick(next) }, "Skip for now"));
-  }
-  actions.append(el("span", { class: "meta" },
-    next < 0 ? "Everything is ticked. Run it again to check your fixes." : "Ticks stay on this page for now."));
+function drawSteps() {
+  const pills = review.notes.map((f, i) => {
+    const g = groupOf(f);
+    const here = i === review.current;
+    const b = el("button", { type: "button", class: `pill${here ? " on" : ""}${review.answers.has(i) ? " done" : ""}`,
+      title: f.title, onclick: () => open(i) }, dot(g.key), here ? f.title : String(i + 1));
+    if (here) b.setAttribute("aria-current", "step");
+    b.setAttribute("aria-label", `${i + 1}: ${f.title}${review.answers.has(i) ? ` (${ANSWER[review.answers.get(i)]})` : ""}`);
+    return b;
+  });
+  pills.push(el("span", { class: "pill end" }, "Ready"));
+  $("steps-nav").replaceChildren(...pills);
+}
 
-  $("note").className = `note g-${g.key}`;
-  $("note").replaceChildren(
-    el("p", { class: "eyebrow" }, `${g.title} · ${position} of ${inGroup.length} · ${SURE[f.confidence] || ""}`),
-    title,
-    el("div", { class: "happen" }, el("span", { class: "label" }, "What could happen"), el("p", {}, f.impact)),
-    el("div", { class: "row" }, el("div", { class: "k" }, "Why"), el("p", {}, f.explanation)),
-    el("div", { class: "row" }, el("div", { class: "k" }, "How to fix it"), el("p", { class: "fix" }, f.suggestion)),
-    el("div", { class: "row" }, el("div", { class: "k" }, "Where"), el("p", { class: "mono" }, `${f.file}, line ${f.line}`)),
-    actions,
-  );
-  $("note").hidden = false;
-  drawChecklist();
-  if (moveFocus) title.focus();
+function answer(kind) {
+  review.answers.set(review.current, kind);
+  const next = review.current + 1;
+  if (next < review.notes.length) open(next);
+  else finish();
+}
+
+// The end: what's done, what's left, in plain words.
+function finish() {
+  const fixIdx = review.notes.map((f, i) => [f, i]).filter(([f]) => groupOf(f).key === "fix").map(([, i]) => i);
+  const waiting = fixIdx.filter((i) => review.answers.get(i) === "later").length;
+  const by = (kind) => [...review.answers.values()].filter((a) => a === kind).length;
+  $("tick").textContent = waiting ? "…" : "✓";
+  $("tick").classList.toggle("waiting", waiting > 0);
+  $("ready-title").textContent = waiting
+    ? `${count(waiting, "thing is", "things are")} still waiting before your pull request.`
+    : "That's everything before your pull request.";
+  const parts = [];
+  if (by("got")) parts.push(`You'll fix ${lower(count(by("got"), "thing", "things"))}.`);
+  if (by("later")) parts.push(`${count(by("later"), "thing is", "things are")} left for later.`);
+  if (by("nope")) parts.push(`You marked ${lower(count(by("nope"), "note", "notes"))} as not a problem here.`);
+  parts.push("When you've made your changes, run me again to check them.");
+  $("ready-text").textContent = parts.join(" ");
+  view("ready", "ready-title");
 }
 
 async function refreshHistory() {
   const jobs = await (await fetch("/api/reviews")).json();
   $("history").hidden = !jobs.length;
   $("history-list").replaceChildren(...jobs.map((j) => {
-    let state = "running";
-    if (j.status === "ok") state = j.findings ? `${j.findings} to look at` : "nothing to fix";
+    let state = "still running";
+    if (j.status === "ok") state = j.findings ? `${count(j.findings, "thing", "things")} to look at` : "good to go";
     else if (j.status !== "running") state = j.status === "over_budget" ? `stopped at the ${money(j.cap_usd)} cap` : "didn't finish";
-    return el("li", {}, el("span", { class: "mono" }, short(j.path)), el("span", { class: "meta" }, state));
+    return el("li", {}, el("span", { class: "mono" }, short(j.path)), el("span", { class: "muted" }, lower(state)));
   }));
 }
 

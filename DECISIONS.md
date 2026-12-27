@@ -147,16 +147,18 @@ Rejected: a hosted page (it would need accounts and someone else's code on our s
 JavaScript framework (one page doesn't need a build step); a demo that skips the real code (it
 would show a page, not the product).
 
-## 014. The review page is a checklist with one note at a time
+## 014. The review page is a ready check, then a walk-through, in the reviewer's voice
 
 Status: accepted (issue #16)
 
-The page keeps G1's type and colours but changes the layout. A dark rail holds the folder, the
-progress before the pull request, the notes as a checklist grouped by what to do, and what's
-good. The main area shows one thing at a time: the question, the steps, then one note in full.
-"Done, next" ticks a note and opens the next; ticks aren't saved until #18.
+The page answers the person's question first: "Almost ready. Two things first." Below, the problems
+are grouped by what to do, with what was done well beside them. "Walk me through it" opens one
+problem at a time, introduced by the reviewer, with what could happen, why, how to fix it and
+where; the answers are "Got it, next", "Later" and "Not a problem here" (kept on the page until #18).
+It ends with what's left and "run me again to check them". Type and colours stay G1.
 
-Chosen by the owner over two others with the same type and colours (build log 08). Rejected: notes
-in the margin beside the code (the most distinctive, but every problem on screen at once is a lot
-for a learner); a printed report with a large verdict (too much); the first build's single column
-of cards (it looked generic).
+Chosen by the owner after three rounds (build log 08). Rejected: a list of cards (generic); a
+checklist rail (it read as a report card); notes in the margin of the code (every problem on screen
+at once); a printed report (too much); a chat with the reviewer (each question a paid call, it
+looks like every AI chat, and models cave when pushed back on). The reviewer's voice keeps the
+warmth of the chat at no extra cost.

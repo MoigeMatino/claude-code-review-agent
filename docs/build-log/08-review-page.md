@@ -42,18 +42,20 @@ herself before billing is set up, so a demo mode joined the plan.
   steps (list files, read three, search, read the tests), calling the **real guard** on each, then
   returns a sample review of the invoicing codebase. That answer goes through the **real parser**.
   The sample's lines (50, 22, 89) and both strengths were checked against the code.
-- **The page** (`review_agent/web/static/`), in the J2 layout (see "The redesign" below):
-  - G1's type and colours: IBM Plex Sans and Mono (included, with their licence), light and dark;
-  - a dark rail on the left: before a review, the three promises and this session's reviews;
-    during and after one, the folder, the checklist and what's good;
-  - the main area shows one thing at a time: the question, then the live steps with the current
-    one marked, then one note;
-  - the checklist groups notes "Fix before the PR", "Worth fixing", "When you have time", with
-    "Before your pull request: 1 of 2 done" above it;
-  - a note shows what could happen, why, how to fix it, where, and how sure the reviewer is.
-    "Done, next" ticks it and opens the next one. Ticks stay on the page only: saving answers is
-    #18;
-  - signed with the model, steps, time and cost.
+- **The page** (`review_agent/web/static/`), a ready check and a walk-through (see "The
+  redesign" below):
+  - G1's type and colours, IBM Plex Sans and Mono (included, with their licence), with softer
+    corners; light and dark;
+  - the question, the folder, the cap, three promises, and this session's earlier reviews;
+  - live steps with the current one marked ("I'm reading your code…");
+  - **the ready check:** the answer first ("Almost ready. Two things first."), the reviewer's
+    summary, problems grouped "Before your pull request", "Worth fixing", "When you have time",
+    and "What you did well";
+  - **the walk-through:** one problem at a time, introduced by the reviewer, with what could
+    happen, why, how to fix it, where, and how sure it is. "Got it, next", "Later" and "Not a
+    problem here" stay on the page for now: saving answers is #18;
+  - **the end:** what you'll fix, what's left, and "run me again to check them";
+  - signed with the model, time, and cost against the cap.
   - A stopped review says why ("It reached your $0.50 cap before finishing…") and shows nothing
     else: an unfinished review isn't a result.
 - **19 new tests, 135 in all:**
@@ -78,27 +80,34 @@ herself before billing is set up, so a demo mode joined the plan.
 
 ## The redesign
 
-Agatha ran `make demo` and didn't like it: it looked generic. The type and colours were the ones
-she chose (G1); the problem was the layout. One centred column of boxes, a form, then a list of
-cards is how most web forms and dashboards look, so nothing said "code review".
+The page went through three more rounds after Agatha tried it. All of them are in the inventions
+folder (`design-options/2026-12-27-generic/` and `2026-12-27-essence/`).
 
-Three layouts with the same type and colours, each built on one idea (screenshots in the
-inventions folder, `design-options/2026-12-27-generic/`):
+**1. "It looks generic."** The type and colours were the ones she chose (G1); the layout was the
+problem: one centred column of boxes. Three layouts with the same type and colours: J1, notes
+beside the code; J2, a checklist rail with one note at a time; J3, a printed report. I recommended
+J1. Agatha chose J2: "cleaner, even for a learner. More bearable, visually and cognitively." J3
+was "a bit much". J2 was built.
 
-- **J1, notes beside your code:** your code in the middle, a numbered note in the margin of each
-  problem line.
-- **J2, a checklist to work through:** a dark rail with the checklist, one note at a time beside
-  it.
-- **J3, a printed report:** a large verdict, counts, numbered sections, no boxes.
+**2. "Too report card like, a bit uptight."** Red capitals ("FIX BEFORE THE PR · 1 OF 2 · I'M
+SURE"), a red alert box, a form-like grid and a "0 of 2 done" bar read as grading. Softening them
+helped a little, and never got committed.
 
-I recommended J1, as the one that couldn't be mistaken for another kind of app. Agatha chose J2:
-"cleaner, even for a learner. More bearable, visually and cognitively." J3 was "a bit much". She
-was right about who it's for: a junior about to open a pull request needs one thing at a time, and
-J1 puts every problem on the page at once. Decision 014.
+**3. "We're not catching the essence."** Asked to think as a product and UX strategist, I went back
+to `docs/product.md` instead of the last screen. Every version so far was a different way of laying
+out a list of findings: the tool's question ("what did I find?"), not the person's ("am I ready?",
+"help me get ready"). Three concepts: L3, a ready check; L1, a walk-through of each problem over the
+code; L2, a conversation with the reviewer.
 
-The rebuild was checked the same way, in headless Chrome. It found two more things, fixed: the
-full folder path took four lines of the rail (now the folder's name, with the path small beneath),
-and "Start another review" fell below the window (now in the folder box).
+Agatha loved L2's conversation. Asked whether chattiness has a downside, I listed six: it looks
+like every AI chat, each question costs money, models cave when pushed back on, chat gets wordy, it
+hides the overview, and it can do the thinking for a learner. To keep it cheap she chose **the L3 to
+L1 flow, written in L2's voice, with no chat box**. Decision 014.
+
+The build was checked in headless Chrome: every view, light and dark, phone, and the answers. That
+found four things, fixed: the end showed a green tick while something was still waiting; the
+overview's button still said "Walk me through it" after you'd started; and on a phone the step bar
+crowded the header and the buttons wrapped badly.
 
 ## What I learned
 
@@ -111,17 +120,25 @@ and "Start another review" fell below the window (now in the folder box).
   status handling real, makes the demo a true test of everything except the model. It also gives a
   free way to record demos (#23).
 
-- **"Looks generic" is usually layout, not fonts.** Changing type and colour five times hadn't
-  fixed it; changing what the page is built around did.
-- **Design for the learner's load, not the designer's taste.** My pick was the most distinctive
-  layout; the owner picked the one with the least to hold in your head, which fits the person
-  this is for.
+- **Restyling can't fix an experience.** Five rounds of type and colour, then three layouts, all
+  showed a list of findings. What fixed it was asking what the person wants to know first.
+- **Answer the user's question, not the tool's.** "Almost ready. Two things first." comes before
+  any finding.
+- **Warmth can come from words instead of a chat.** The reviewer's voice gives most of a
+  conversation's feel without a paid call per question.
+- **Design for the learner's load, not the designer's taste.** My picks were the most distinctive;
+  the owner's were the calmest, which fit the person this is for.
 
 ## Questions you could be asked
 
-**Why show one note at a time?**
-The people this is for are often juniors. A page of problems at once is a wall to climb; one note,
-with a checklist beside it showing what's left, is a list to work through.
+**Why not make it a chat?**
+A chat looks like every other AI product, every question is another paid call, and models tend to
+agree when a user pushes back, which would teach the wrong thing. The walk-through keeps the
+reviewer's voice, and "Not a problem here" is recorded as an answer, so it can count as a false
+alarm instead of changing the reviewer's mind.
+
+**Why open with "Almost ready" instead of the findings?**
+Because that's the question the person has. The findings are the reasons behind the answer.
 
 **Why not React?**
 One page with a form, a list of steps and a result. Plain JavaScript does it with no build step

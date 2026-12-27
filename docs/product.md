@@ -75,18 +75,37 @@ buttons. **A serious look and a kind voice:** the friendliness is in the words, 
 Its own look on purpose: not the personal site's fonts or colours, and not the typefaces that have
 become the default look of AI products.
 
-### The layout (chosen 27 December)
+### The experience (chosen 27 December)
 
-The first build used G1's single column of boxes, and in use it looked generic: a form, then a
-list of cards. Three layouts were tried with the same type and colours (build log
-[08](build-log/08-review-page.md)). **Chosen: J2, a checklist to work through.**
+The first builds laid out a list of findings in different ways: cards, then a checklist rail. In
+use they looked generic, then like a report card. Restyling didn't help, because the experience
+underneath stayed the same. Going back to the person and the moment (build log
+[08](build-log/08-review-page.md)):
 
-- A dark rail on the left holds the folder, "Before your pull request: 1 of 2 done", the notes as
-  a checklist grouped by what to do, and what's good.
-- The main area shows **one thing at a time**: the question, then the steps, then one note in
-  full: what could happen, why, how to fix it, where.
-- Chosen because it's the calmest for a learner, to look at and to think about. One note at a time
-  is less to hold in your head than a page of them, and ticking them off is progress without
-  points.
+- They're about to show their work, alone with it. Their questions are **"Am I ready?"** and
+  **"Help me get ready."** The page answers those, not "what did the tool find?".
+- A senior's review is a **walk-through**: point at the line, say why, show the better version,
+  name the idea.
+- It ends with a **moment**: what's done, what's left, and "run me again to check".
 
-![The review page, light](design/serve-demo-light.png)
+**Chosen: a ready check, then a walk-through, in the reviewer's voice.**
+
+- **The ready check** opens with the answer ("Almost ready. Two things first."), the reviewer's
+  summary, and "Walk me through it". The problems sit below as cards grouped by what to do, with
+  "What you did well" beside them.
+- **The walk-through** shows one problem at a time. The reviewer introduces each one ("Let's start
+  with the one that matters most."); then what could happen, why it happens, how to fix it, and
+  where. The answers are "Got it, next", "Later" and "Not a problem here". A step bar ends at
+  "Ready".
+- **The end** says what you'll fix, what's left for later, and to run it again.
+- **No chat box.** A conversation (concept L2) felt the most like a mentor, but every question
+  would be another paid call, and it looks like every other AI chat. The voice carries the warmth
+  instead, at no extra cost.
+
+![The ready check, light](design/serve-demo-light.png)
+
+![The walk-through](design/serve-demo-walk.png)
+
+Planned to complete it: the code around the line and "learn more" (#17); "Try this instead" as
+code (#36); reviewing a branch's changes rather than a folder (#37); "You're getting better at" (#32); "Copy
+for your PR description" (#19).

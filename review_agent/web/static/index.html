@@ -11,86 +11,114 @@
 <body>
 <a class="skip" href="#main">Skip to the review</a>
 
-<!-- The rail: what this session is about. Before a review, the promises and past reviews;
-     during and after one, the project and the checklist to work through. -->
-<aside class="rail" aria-label="This review">
-  <div class="brand-row">
-    <span class="brand">review <b>agent</b></span>
-    <span class="badge" id="demo-badge" hidden>Demo</span>
-  </div>
-
-  <div id="rail-start" class="rail-part">
-    <ul class="promises">
-      <li>I only read, never change your code</li>
-      <li>It stays on your computer</li>
-      <li>It stops at your cap, and says so</li>
-    </ul>
-    <section id="history" class="history" hidden aria-labelledby="history-title">
-      <h2 id="history-title" class="label">This session</h2>
-      <ul id="history-list"></ul>
-    </section>
-  </div>
-
-  <div id="rail-review" class="rail-part" hidden>
-    <div class="project">
-      <span id="project-name" class="mono"></span>
-      <span id="project-path" class="meta"></span>
-      <span id="project-meta" class="meta"></span>
-      <button type="button" id="again" class="again">Start another review</button>
-    </div>
-    <div id="progress" class="progress" hidden>
-      <span id="progress-text"></span>
-      <div class="bar" aria-hidden="true"><i id="progress-bar"></i></div>
-    </div>
-    <nav id="checklist" class="checklist" aria-label="What to look at"></nav>
-    <section id="good" class="good" hidden aria-labelledby="good-title">
-      <h2 id="good-title" class="label">What's good</h2>
-      <ul id="good-list"></ul>
-    </section>
-  </div>
-</aside>
+<header class="top">
+  <span class="brand">review <b>agent</b></span>
+  <span class="chip demo" id="demo-badge" hidden>Demo: no Claude, no cost</span>
+  <span id="context" class="context"></span>
+  <nav id="steps-nav" class="steps-nav" aria-label="Walk-through" hidden></nav>
+</header>
 
 <main id="main">
-  <!-- Before a review: one question. -->
-  <section id="start">
+  <!-- 1. Before a review: one question. -->
+  <section id="start" class="view narrow" aria-labelledby="start-title">
     <p class="demo-note" id="demo-note" hidden>
-      Demo mode: nothing is sent to Claude and nothing is spent. Every review returns the same
-      sample, a review of the invoicing test codebase. The steps are checked by the real guard,
-      and the answer goes through the real checks.
+      This is demo mode: nothing is sent to Claude and nothing is spent. Every review returns the
+      same sample, a review of the invoicing test codebase. The steps are checked by the real
+      guard, and the answer goes through the real checks.
     </p>
-    <h1>What are you about to open a pull request for?</h1>
-    <form id="ask" class="ask" novalidate>
+    <h1 id="start-title">What are you about to open a pull request for?</h1>
+    <form id="ask" class="card ask" novalidate>
       <label for="path">Folder</label>
       <input id="path" name="path" autocomplete="off" spellcheck="false"
              placeholder="~/code/my-project" aria-describedby="path-error" required>
       <div class="row">
-        <div class="cap-field">
+        <div>
           <label for="cap">Stop if it would cost more than</label>
           <span class="cap"><span aria-hidden="true">$</span><input id="cap" name="cap"
                 type="number" step="0.05" inputmode="decimal"></span>
         </div>
-        <button type="submit" id="go">Take a look</button>
+        <button type="submit" id="go" class="btn">Take a look</button>
       </div>
       <p class="error" id="path-error" role="alert"></p>
     </form>
+    <ul class="promises">
+      <li>I only read, never change your code</li>
+      <li>It stays on your computer</li>
+      <li>I stop at your cap, and say so</li>
+    </ul>
+    <section id="history" class="history" hidden aria-labelledby="history-title">
+      <h2 id="history-title">Earlier this session</h2>
+      <ul id="history-list"></ul>
+    </section>
   </section>
 
-  <!-- While it works: what it's doing, step by step. -->
-  <section id="working" class="working" hidden aria-labelledby="working-title">
-    <p class="eyebrow">Working</p>
-    <h1 id="working-title">Reading your code</h1>
-    <ol id="steps" class="steps" aria-live="polite"></ol>
+  <!-- 2. While it works: what it's doing. -->
+  <section id="working" class="view narrow" hidden aria-labelledby="working-title">
+    <h1 id="working-title" tabindex="-1">I'm reading your code…</h1>
+    <p class="lead">You'll see each step as I take it. It usually takes under a minute.</p>
+    <ol id="steps" class="card steps" aria-live="polite"></ol>
   </section>
 
-  <!-- After: the summary, then one note at a time. -->
-  <section id="result" class="result" hidden tabindex="-1" aria-labelledby="summary">
-    <div class="summary">
-      <p id="summary"></p>
-      <span id="sign" class="meta"></span>
+  <!-- 3. The ready check: am I ready? -->
+  <section id="overview" class="view" hidden aria-labelledby="verdict">
+    <div class="card hero">
+      <div>
+        <h1 id="verdict" tabindex="-1"></h1>
+        <p id="letter" class="letter"></p>
+      </div>
+      <button type="button" id="begin" class="btn"></button>
     </div>
-    <article id="note" class="note" hidden></article>
-    <div id="message" class="message" hidden></div>
+    <div class="columns">
+      <div id="groups" class="groups"></div>
+      <aside class="side">
+        <section id="good" class="card good" hidden aria-labelledby="good-title">
+          <h2 id="good-title">What you did well</h2>
+          <ul id="good-list"></ul>
+        </section>
+        <p id="sign" class="sign"></p>
+        <button type="button" class="btn ghost again">Start another review</button>
+      </aside>
+    </div>
+  </section>
+
+  <!-- 4. The walk-through: one thing at a time. -->
+  <section id="walk" class="view narrow" hidden aria-labelledby="note-title">
+    <p id="say" class="say"></p>
+    <article class="card note">
+      <div id="note-chips" class="chips"></div>
+      <h1 id="note-title" tabindex="-1"></h1>
+      <p id="impact" class="impact"></p>
+      <h2>Why it happens</h2>
+      <p id="why"></p>
+      <h2>How to fix it</h2>
+      <p id="fix" class="fix"></p>
+      <p id="where" class="where"></p>
+    </article>
+  </section>
+
+  <!-- 5. The end of the walk-through. -->
+  <section id="ready" class="view narrow" hidden aria-labelledby="ready-title">
+    <div class="card done-card">
+      <span id="tick" class="tick" aria-hidden="true">✓</span>
+      <h1 id="ready-title" tabindex="-1"></h1>
+      <p id="ready-text"></p>
+      <div class="row-btns">
+        <button type="button" id="to-overview" class="btn">Back to the overview</button>
+        <button type="button" class="btn ghost again">Start another review</button>
+      </div>
+    </div>
   </section>
 </main>
+
+<!-- The walk-through's buttons stay at the bottom of the window. -->
+<div id="walk-bar" class="walk-bar" hidden>
+  <div class="in">
+    <button type="button" id="back" class="plain">← Overview</button>
+    <span class="sp"></span>
+    <button type="button" id="nope" class="plain link">Not a problem here</button>
+    <button type="button" id="later" class="btn ghost">Later</button>
+    <button type="button" id="next" class="btn">Got it, next</button>
+  </div>
+</div>
 </body>
 </html>

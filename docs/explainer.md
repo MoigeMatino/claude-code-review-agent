@@ -37,7 +37,7 @@ are measurable, so measure them.
    a spending cap and says so.
 
 6. **Or use the page.** `make serve` opens a page on your own computer: paste a folder, watch
-   each step, then work through the result as a checklist, one note at a time. `make demo` does the same for free, with a
+   each step, then see whether you're ready and get walked through each problem. `make demo` does the same for free, with a
    scripted Claude in place of the real one.
 
 **And how it's measured:**
