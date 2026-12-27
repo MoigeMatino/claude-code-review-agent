@@ -88,11 +88,24 @@
       <div id="note-chips" class="chips"></div>
       <h1 id="note-title" tabindex="-1"></h1>
       <p id="impact" class="impact"></p>
-      <h2>Why it happens</h2>
-      <p id="why"></p>
+      <figure id="code" class="code" hidden>
+        <figcaption><span id="code-file" class="mono"></span><span>as it is on your disk now</span></figcaption>
+        <div id="code-lines" class="code-lines" tabindex="0" role="region" aria-label="The code around this line"></div>
+      </figure>
+      <button type="button" id="more" class="plain more" hidden>Show me more of the file</button>
+      <div id="why-block">
+        <p id="code-error" class="code-error" hidden></p>
+        <h2>Why it happens</h2>
+        <p id="why"></p>
+      </div>
       <h2>How to fix it</h2>
       <p id="fix" class="fix"></p>
-      <p id="where" class="where"></p>
+      <aside id="lesson" class="lesson" hidden aria-labelledby="lesson-title">
+        <p class="lesson-kicker">The idea behind it</p>
+        <h2 id="lesson-title"></h2>
+        <p id="lesson-text"></p>
+        <a id="lesson-link" target="_blank" rel="noopener noreferrer"></a>
+      </aside>
     </article>
   </section>
 

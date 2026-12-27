@@ -37,6 +37,9 @@ const STOPPED = {
 let config = { default_cap_usd: 0.5 };
 // The open review. Answers live on this page only; saving them comes with #18.
 let review = { notes: [], answers: new Map(), current: 0 };
+// How many lines either side of the cited line, each time you ask for more.
+const WIDER = [3, 12, 40, 200];
+let shown = { token: 0, step: 0 };
 
 function el(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
@@ -153,6 +156,7 @@ function received(r, job) {
     `Reviewed by ${r.model || config.model} in ${secs} seconds, for ${money(r.cost_usd)} of your ${money(job.cap_usd)} cap.` +
     (r.refused_calls.length ? ` ${count(r.refused_calls.length, "step was", "steps were")} refused by the guard.` : "");
   review = {
+    jobId: job.id,
     ok: r.status === "ok",
     stopped: r.status === "ok" ? "" : (STOPPED[r.status] || STOPPED.error)(r, job.cap_usd),
     summary: r.summary || "",
@@ -228,10 +232,57 @@ function open(i) {
   $("impact").textContent = f.impact;
   $("why").textContent = f.explanation;
   $("fix").textContent = f.suggestion;
-  $("where").replaceChildren("In ", el("span", { class: "mono" }, f.file), `, line ${f.line}`);
+  const lesson = (config.lessons || {})[f.category];
+  $("lesson").hidden = !lesson;
+  if (lesson) {
+    $("lesson-title").textContent = lesson.title;
+    $("lesson-text").textContent = lesson.text;
+    $("lesson-link").textContent = `${lesson.link_label} ↗`;
+    $("lesson-link").href = lesson.link;
+  }
+  shown.step = 0;
+  showCode(f);
   $("next").textContent = i === review.notes.length - 1 ? "Got it, finish" : "Got it, next";
   drawSteps();
   view("walk", "note-title");
+}
+
+// The code around the cited line, read from disk by the server; the "why" sits under the line.
+async function showCode(f) {
+  const token = ++shown.token;
+  $("code").hidden = true;
+  $("more").hidden = true;
+  $("code-error").hidden = true;
+  $("why-block").hidden = false;
+  const query = new URLSearchParams({ file: f.file, line: f.line, around: WIDER[shown.step] });
+  let data;
+  try {
+    const res = await fetch(`/api/reviews/${review.jobId}/code?${query}`);
+    data = await res.json();
+    if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : "I couldn't load it.");
+  } catch (err) {
+    if (token !== shown.token) return;
+    $("code-error").textContent = `I couldn't show the code (${f.file}, line ${f.line}): ${err.message}`;
+    $("code-error").hidden = false;
+    return;
+  }
+  if (token !== shown.token) return; // you've moved on to another note
+  $("code-file").textContent = `${data.file}, line ${data.line}`;
+  $("code-lines").replaceChildren(...data.lines.flatMap((text, k) => {
+    const n = data.start + k;
+    const row = el("div", { class: n === data.line ? "cl hit" : "cl" },
+      el("span", { class: "n", "aria-hidden": "true" }, String(n)), el("code", {}, text || " "));
+    if (n !== data.line) return [row];
+    return [row, el("div", { class: "bubble" }, el("span", { class: "sr" }, "Why it happens: "), f.explanation)];
+  }));
+  $("code").hidden = false;
+  $("why-block").hidden = true;
+  const whole = data.start === 1 && data.end === data.total;
+  $("more").hidden = whole || shown.step >= WIDER.length - 1;
+  $("more").onclick = () => {
+    shown.step += 1;
+    showCode(f);
+  };
 }
 
 function drawSteps() {
