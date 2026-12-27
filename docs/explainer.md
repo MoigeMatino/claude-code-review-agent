@@ -31,8 +31,8 @@ are measurable, so measure them.
 3. **Every move is checked.** Before each tool call, a guard checks the path: inside the folder,
    and not a secrets file such as `.env`. Anything else is refused.
 4. **It reports in a fixed shape.** Each problem has a file, a line, a severity, a category, what
-   could happen to a user, why, and a fix. It also names up to three things done well, which are
-   never scored. An answer in any other shape is rejected, not shown.
+   could happen to a user, why, and a fix, plus the fix as code when it's small and certain. It
+   also names up to three things done well. Neither the strengths nor the fixes are scored. An answer in any other shape is rejected, not shown.
 5. **It tells you what it cost.** Model, turns, tokens, cost and time, every review. It stops at
    a spending cap and says so.
 
@@ -57,7 +57,7 @@ are measurable, so measure them.
 | --- | --- | --- |
 | Planted bugs | 15 | correctness 4, security 5, reliability 3, performance 3 |
 | Codebases | 4 | 3 with bugs, 1 clean |
-| Tests | 145 | all against a fake Claude, so free |
+| Tests | 164 | all against a fake Claude, so free |
 | Cost cap per review | $0.50 | default, adjustable |
 | Bugs caught | **not measured yet** | needs API billing (#10) |
 | False alarms | **not measured yet** | needs API billing (#10) |
@@ -83,6 +83,8 @@ Full records in [DECISIONS.md](../DECISIONS.md).
   guard and checks really run. The cost: the demo always shows the same sample review.
 - **Code read now, not snapshotted.** The walk-through shows your code as it is on disk, so it
   stays current; if a line has moved since the review, the page says so instead of guessing.
+- **The fix as code only when it's small and certain.** Fewer fixes shown as code, but the ones
+  shown should be right; a wrong fix in code looks more trustworthy than a wrong sentence.
 - **Lessons written by hand.** Five short ones, one per kind of problem, free and checked. Less
   specific than a lesson written for each finding, but never wrong or costly.
 
@@ -92,6 +94,7 @@ Full records in [DECISIONS.md](../DECISIONS.md).
 - **That the guard refuses a real call.** The hook is tested with scripted input, not against the
   live CLI (#9).
 - **The cost per review.** Estimated by the SDK, not yet observed.
+- **That the fixes are right.** The fix as code is shown, never scored; nothing yet checks it works.
 - **That 15 bugs are enough** to separate models. The spread across three runs (#10) will show.
 
 ## 6. What's next
