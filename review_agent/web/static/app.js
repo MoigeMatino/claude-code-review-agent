@@ -254,7 +254,8 @@ async function showCode(f) {
   $("more").hidden = true;
   $("code-error").hidden = true;
   $("why-block").hidden = false;
-  const query = new URLSearchParams({ file: f.file, line: f.line, around: WIDER[shown.step] });
+  const span = f.fix_code ? f.fix_lines : 1;
+  const query = new URLSearchParams({ file: f.file, line: f.line, around: WIDER[shown.step], span });
   let data;
   try {
     const res = await fetch(`/api/reviews/${review.jobId}/code?${query}`);
@@ -264,25 +265,44 @@ async function showCode(f) {
     if (token !== shown.token) return;
     $("code-error").textContent = `I couldn't show the code (${f.file}, line ${f.line}): ${err.message}`;
     $("code-error").hidden = false;
+    showFix(f, null);
     return;
   }
   if (token !== shown.token) return; // you've moved on to another note
   $("code-file").textContent = `${data.file}, line ${data.line}`;
+  const last = data.line + data.span - 1;
   $("code-lines").replaceChildren(...data.lines.flatMap((text, k) => {
     const n = data.start + k;
-    const row = el("div", { class: n === data.line ? "cl hit" : "cl" },
+    const hit = n >= data.line && n <= last;
+    const row = el("div", { class: hit ? "cl hit" : "cl" },
       el("span", { class: "n", "aria-hidden": "true" }, String(n)), el("code", {}, text || " "));
-    if (n !== data.line) return [row];
+    if (n !== last) return [row];
     return [row, el("div", { class: "bubble" }, el("span", { class: "sr" }, "Why it happens: "), f.explanation)];
   }));
   $("code").hidden = false;
   $("why-block").hidden = true;
+  showFix(f, data.lines.slice(data.line - data.start, last - data.start + 1));
   const whole = data.start === 1 && data.end === data.total;
   $("more").hidden = whole || shown.step >= WIDER.length - 1;
   $("more").onclick = () => {
     shown.step += 1;
     showCode(f);
   };
+}
+
+// "Try this instead": the lines as they are now (when we have them), then the fix as code.
+function showFix(f, before) {
+  $("try").hidden = !f.fix_code;
+  if (!f.fix_code) return;
+  const last = f.line + f.fix_lines - 1;
+  $("try-where").textContent = last === f.line ? `line ${f.line}` : `lines ${f.line}-${last}`;
+  const row = (cls, mark, n, text) => el("div", { class: `cl ${cls}` },
+    el("span", { class: "n" }, el("span", { class: "sr" }, mark === "−" ? "Remove: " : "Add: "),
+      el("span", { "aria-hidden": "true" }, `${mark} ${n}`)),
+    el("code", {}, text || " "));
+  const removed = (before || []).map((text, k) => row("del", "−", f.line + k, text));
+  const added = f.fix_code.split("\n").map((text) => row("add", "+", "", text));
+  $("try-lines").replaceChildren(...removed, ...added);
 }
 
 function drawSteps() {

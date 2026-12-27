@@ -36,6 +36,11 @@ def format_text(result: ReviewResult) -> str:
             lines.append(f"    What could happen: {f.impact}")
             lines.append(f"    Why: {f.explanation}")
             lines.append(f"    Fix: {f.suggestion}")
+            if f.fix_code:
+                last = f.line + f.fix_lines - 1
+                where = f"line {f.line}" if last == f.line else f"lines {f.line}-{last}"
+                lines.append(f"    Try this instead ({where}):")
+                lines.extend(f"      | {code}" for code in f.fix_code.splitlines())
     lines.append("")
     lines.append(
         f"{result.model} · {result.turns} turns · ${result.cost_usd:.4f} · "

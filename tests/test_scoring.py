@@ -1,3 +1,4 @@
+import dataclasses
 import json
 
 import pytest
@@ -152,3 +153,12 @@ def test_loads_a_key_file(tmp_path):
     )
     key = load_key(path)
     assert key.bugs[0].lines == (1, 2) and key.clean == ("ratelimit",)
+
+
+def test_a_fix_given_as_code_changes_nothing_in_the_score():
+    plain = finding("metrics/cache.py", 19, "security")
+    with_code = dataclasses.replace(plain, fix_code="    data = json.loads(raw)", fix_lines=1)
+    a, b = score("metrics", [plain], KEY), score("metrics", [with_code], KEY)
+    assert [m.bug.id for m in a.caught] == [m.bug.id for m in b.caught] == ["pickle"]
+    assert [m.category_agrees for m in a.caught] == [m.category_agrees for m in b.caught]
+    assert {x.id for x in a.missed} == {x.id for x in b.missed}

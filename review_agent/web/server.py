@@ -30,6 +30,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from ..agent import DEFAULT_BUDGET_USD, DEFAULT_MODEL, ReviewResult, review
 from ..demo import DEMO_MODEL, make_demo_query
+from ..findings import MAX_FIX_LINES
 from ..freeze import BENCH
 from ..guard import check_tool_call
 from ..lessons import LESSONS
@@ -159,7 +160,7 @@ def create_app(review_fn=review, *, demo: bool = False, model: str = DEFAULT_MOD
         return StreamingResponse(stream(), media_type="text/event-stream")
 
     @app.get("/api/reviews/{job_id}/code")
-    async def code(job_id: int, file: str, line: int, around: int = 3) -> dict:
+    async def code(job_id: int, file: str, line: int, around: int = 3, span: int = 1) -> dict:
         job = jobs.get(job_id)
         if not job:
             raise HTTPException(404, "No such review.")
@@ -167,14 +168,19 @@ def create_app(review_fn=review, *, demo: bool = False, model: str = DEFAULT_MOD
             raise HTTPException(404, "This review has no code to show.")
         if file not in {f.file for f in job.result.findings}:
             raise HTTPException(404, "That file isn't part of this review.")
-        return excerpt(Path(job.path), file, line, around)
+        return excerpt(Path(job.path), file, line, around, span)
 
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
     return app
 
 
-def excerpt(root: Path, file: str, line: int, around: int = 3) -> dict:
-    """The lines around `line` in `file`, read from disk now, under the agent's own guard rules."""
+def excerpt(root: Path, file: str, line: int, around: int = 3, span: int = 1) -> dict:
+    """Lines `line` to `line + span - 1` of `file`, with `around` lines either side.
+
+    Read from disk now, under the agent's own guard rules. `span` is how many lines a fix replaces.
+    """
+    if not 1 <= span <= MAX_FIX_LINES:
+        raise HTTPException(400, f"span must be from 1 to {MAX_FIX_LINES}.")
     root = root.resolve()
     refused = check_tool_call(root, "Read", {"file_path": file})
     if refused:
@@ -185,13 +191,15 @@ def excerpt(root: Path, file: str, line: int, around: int = 3) -> dict:
     if target.stat().st_size > MAX_FILE_BYTES:
         raise HTTPException(413, "That file is too big to show here.")
     lines = target.read_text(encoding="utf-8", errors="replace").splitlines()
-    if not 1 <= line <= len(lines):
+    last = line + span - 1
+    if not 1 <= line <= last <= len(lines):
         raise HTTPException(409, "That line isn't in the file any more: it may have changed.")
     around = max(0, min(around, MAX_AROUND))
-    start, end = max(1, line - around), min(len(lines), line + around)
+    start, end = max(1, line - around), min(len(lines), last + around)
     return {
         "file": file,
         "line": line,
+        "span": span,
         "start": start,
         "end": end,
         "total": len(lines),

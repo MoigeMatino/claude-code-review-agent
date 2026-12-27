@@ -52,6 +52,12 @@ SAMPLE_REVIEW: dict = {
             "suggestion": "Let the database fill in the value: WHERE name LIKE ? with "
             '(f"%{name}%",) as the parameters.',
             "confidence": "high",
+            "fix_code": (
+                '            "SELECT id, name, email FROM customers WHERE name LIKE ? "\n'
+                '            "ORDER BY name",\n'
+                '            (f"%{name}%",),'
+            ),
+            "fix_lines": 1,
         },
         {
             "title": "Valid coupons give no discount, and expired ones do",
@@ -65,6 +71,8 @@ SAMPLE_REVIEW: dict = {
             "true once the coupon has expired.",
             "suggestion": "Apply the discount when today <= coupon.expires_on.",
             "confidence": "high",
+            "fix_code": "    if today <= coupon.expires_on:",
+            "fix_lines": 1,
         },
         {
             "title": "Listing invoices slows down as you grow",
@@ -76,6 +84,9 @@ SAMPLE_REVIEW: dict = {
             "explanation": "Each invoice's customer is fetched with its own query inside the loop.",
             "suggestion": "Fetch invoices and customers together, in one query with a JOIN.",
             "confidence": "medium",
+            # No code: the right JOIN depends on more than these lines, so the words stand alone.
+            "fix_code": "",
+            "fix_lines": 0,
         },
     ],
 }

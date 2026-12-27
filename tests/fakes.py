@@ -16,6 +16,8 @@ GOOD_REVIEW = {
             "explanation": "apply_discount runs in both add() and total().",
             "suggestion": "Apply it once, in total().",
             "confidence": "high",
+            "fix_code": "",
+            "fix_lines": 0,
         },
         {
             "title": "Unused import",
@@ -27,6 +29,8 @@ GOOD_REVIEW = {
             "explanation": "os is imported and never used.",
             "suggestion": "Remove it.",
             "confidence": "medium",
+            "fix_code": "",
+            "fix_lines": 0,
         },
     ],
 }
