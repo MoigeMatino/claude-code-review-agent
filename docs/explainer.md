@@ -37,8 +37,9 @@ are measurable, so measure them.
    a spending cap and says so.
 
 6. **Or use the page.** `make serve` opens a page on your own computer: paste a folder, watch
-   each step, then see whether you're ready and get walked through each problem. `make demo` does the same for free, with a
-   scripted Claude in place of the real one.
+   each step, then see whether you're ready and get walked through each problem on your own
+   code, with the idea behind it. `make demo` does the same for free, with a scripted Claude in
+   place of the real one.
 
 **And how it's measured:**
 
@@ -56,7 +57,7 @@ are measurable, so measure them.
 | --- | --- | --- |
 | Planted bugs | 15 | correctness 4, security 5, reliability 3, performance 3 |
 | Codebases | 4 | 3 with bugs, 1 clean |
-| Tests | 135 | all against a fake Claude, so free |
+| Tests | 145 | all against a fake Claude, so free |
 | Cost cap per review | $0.50 | default, adjustable |
 | Bugs caught | **not measured yet** | needs API billing (#10) |
 | False alarms | **not measured yet** | needs API billing (#10) |
@@ -80,6 +81,10 @@ Full records in [DECISIONS.md](../DECISIONS.md).
   hosted service, but nobody else can use it until there's a hosted version.
 - **A demo with the real code around a scripted Claude.** Anyone can try the page free, and the
   guard and checks really run. The cost: the demo always shows the same sample review.
+- **Code read now, not snapshotted.** The walk-through shows your code as it is on disk, so it
+  stays current; if a line has moved since the review, the page says so instead of guessing.
+- **Lessons written by hand.** Five short ones, one per kind of problem, free and checked. Less
+  specific than a lesson written for each finding, but never wrong or costly.
 
 ## 5. What is not proven yet
 
@@ -154,6 +159,10 @@ Any website you visit can send requests to your own computer. Without checks, a 
 could start reviews that cost you money. So the server refuses requests not addressed to
 localhost, requests from other origins, and anything but JSON, which browsers won't send
 cross-site without asking first.
+
+**Can the page show any file on my computer?**
+No. It shows only lines from files the review cited, inside the reviewed folder, and only if the
+agent's own guard would let the agent read them, so never a `.env` file.
 
 ## 8. Glossary
 

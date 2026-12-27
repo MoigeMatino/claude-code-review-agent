@@ -106,6 +106,7 @@ underneath stayed the same. Going back to the person and the moment (build log
 
 ![The walk-through](design/serve-demo-walk.png)
 
-Planned to complete it: the code around the line and "learn more" (#17); "Try this instead" as
+The code around the line and "The idea behind it" came next (#17, build log 09). Planned to
+complete it: "Try this instead" as
 code (#36); reviewing a branch's changes rather than a folder (#37); "You're getting better at" (#32); "Copy
 for your PR description" (#19).
