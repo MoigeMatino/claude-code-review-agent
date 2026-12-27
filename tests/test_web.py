@@ -1,14 +1,18 @@
 """The review page's server: starting reviews, streaming progress, refusing what it should."""
 
 import asyncio
+import dataclasses
 import json
+from urllib.parse import urlparse
 
 import pytest
 from fastapi.testclient import TestClient
 
 from review_agent.agent import ReviewResult, review
 from review_agent.demo import DEMO_MODEL, SAMPLE_REVIEW, SCRIPT, make_demo_query
-from review_agent.findings import parse_review
+from review_agent.findings import CATEGORIES, parse_review
+from review_agent.freeze import BENCH
+from review_agent.lessons import LESSONS, TRUSTED_SITES
 from review_agent.web import server
 from tests.fakes import GOOD_REVIEW
 
@@ -207,3 +211,130 @@ def test_serve_listens_on_this_computer_only():
         server.main(["--demo", "--port", "9000"], run_server=lambda app, **kw: seen.update(kw)) == 0
     )
     assert (seen["host"], seen["port"]) == ("127.0.0.1", 9000)
+
+
+# --- The code around each finding (#17) ---
+
+
+def cart_file(root, lines=60):
+    (root / "shop").mkdir(exist_ok=True)
+    path = root / "shop" / "cart.py"
+    path.write_text("".join(f"line {n}\n" for n in range(1, lines + 1)))
+    return path
+
+
+def finished_review(client, root, result=None):
+    """Start a review of `root` that ends with `result` and wait for it to finish."""
+    job = start(client, root).json()
+    events(client, job["id"])
+    return job["id"]
+
+
+def code(client, job_id, file="shop/cart.py", line=42, around=None):
+    params = {"file": file, "line": line}
+    if around is not None:
+        params["around"] = around
+    return client.get(f"/api/reviews/{job_id}/code", params=params)
+
+
+def test_the_code_around_a_cited_line_is_read_from_disk(client_for, tmp_path):
+    cart_file(tmp_path)
+    client = client_for()
+    job_id = finished_review(client, tmp_path)
+    data = code(client, job_id).json()
+    assert (data["start"], data["line"], data["end"], data["total"]) == (39, 42, 45, 60)
+    assert data["lines"] == [f"line {n}" for n in range(39, 46)]
+
+
+def test_more_of_the_file_is_clipped_to_the_file_and_capped(client_for, tmp_path):
+    cart_file(tmp_path)
+    client = client_for()
+    job_id = finished_review(client, tmp_path)
+    near_top = code(client, job_id, line=1).json()
+    assert (near_top["start"], near_top["end"]) == (1, 4)
+    whole = code(client, job_id, around=10_000).json()
+    assert (whole["start"], whole["end"]) == (1, 60)
+    big = tmp_path / "shop" / "cart.py"
+    big.write_text("".join(f"line {n}\n" for n in range(1, 1001)))
+    capped = code(client, job_id, line=500, around=10_000).json()
+    assert (capped["start"], capped["end"]) == (500 - server.MAX_AROUND, 500 + server.MAX_AROUND)
+
+
+def test_only_files_the_review_cited_can_be_shown(client_for, tmp_path):
+    cart_file(tmp_path)
+    (tmp_path / "shop" / "other.py").write_text("x = 1\n")
+    client = client_for()
+    job_id = finished_review(client, tmp_path)
+    for file in ("shop/other.py", "../../etc/passwd", str(tmp_path / "shop" / "other.py")):
+        response = code(client, job_id, file=file, line=1)
+        assert response.status_code == 404
+        assert response.json()["detail"] == "That file isn't part of this review."
+
+
+def with_cited_file(file):
+    result = finished()
+    first = dataclasses.replace(result.findings[0], file=file, line=1)
+    return dataclasses.replace(result, findings=[first])
+
+
+@pytest.mark.parametrize("file", ["../outside.py", ".env"])
+def test_a_cited_file_still_has_to_pass_the_guard(client_for, tmp_path, file):
+    root = tmp_path / "project"
+    root.mkdir()
+    (tmp_path / "outside.py").write_text("secret = 1\n")
+    (root / ".env").write_text("KEY=not-a-real-key\n")
+    client = client_for(fake_review(with_cited_file(file)))
+    job_id = finished_review(client, root)
+    response = code(client, job_id, file=file, line=1)
+    assert response.status_code == 403
+    assert "not-a-real-key" not in response.text and "secret = 1" not in response.text
+
+
+def test_a_file_that_changed_or_moved_says_so(client_for, tmp_path):
+    path = cart_file(tmp_path)
+    client = client_for()
+    job_id = finished_review(client, tmp_path)
+    path.write_text("short\n")
+    assert code(client, job_id).status_code == 409
+    path.unlink()
+    response = code(client, job_id)
+    assert response.status_code == 404
+    assert "moved" in response.json()["detail"]
+
+
+def test_an_unfinished_review_has_no_code_to_show(client_for, tmp_path):
+    cart_file(tmp_path)
+    client = client_for(fake_review(ReviewResult(status="over_budget", error="cap")))
+    job_id = finished_review(client, tmp_path)
+    assert code(client, job_id).status_code == 404
+    assert code(client_for(), 99).status_code == 404
+
+
+def test_the_demo_review_shows_the_lines_it_cites(client_for):
+    """The sample review's lines, read from the real invoicing codebase, are the ones it names."""
+    root = BENCH / "codebases" / "invoicing"
+    demo = asyncio.run(review(root, query_fn=make_demo_query(delay=0)))
+    client = client_for(fake_review(demo))
+    job_id = finished_review(client, root)
+    shown = [
+        code(client, job_id, f.file, f.line, around=0).json()["lines"][0] for f in demo.findings
+    ]
+    assert "LIKE '%{name}%'" in shown[0]  # SQL built from the search text
+    assert "expires_on < today" in shown[1]  # the coupon check the wrong way round
+    assert "get_customer(" in shown[2]  # one query per invoice
+
+
+# --- The idea behind each finding (#17) ---
+
+
+def test_every_category_has_a_lesson_with_a_trusted_link():
+    assert set(LESSONS) == set(CATEGORIES)
+    for lesson in LESSONS.values():
+        assert lesson["title"] and lesson["text"] and lesson["link_label"]
+        link = urlparse(lesson["link"])
+        assert link.scheme == "https"
+        assert link.hostname in TRUSTED_SITES
+
+
+def test_the_page_gets_the_lessons(client_for):
+    assert client_for().get("/api/config").json()["lessons"] == LESSONS
