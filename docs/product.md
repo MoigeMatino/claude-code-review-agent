@@ -74,3 +74,38 @@ buttons. **A serious look and a kind voice:** the friendliness is in the words, 
 
 Its own look on purpose: not the personal site's fonts or colours, and not the typefaces that have
 become the default look of AI products.
+
+### The experience (chosen 27 December)
+
+The first builds laid out a list of findings in different ways: cards, then a checklist rail. In
+use they looked generic, then like a report card. Restyling didn't help, because the experience
+underneath stayed the same. Going back to the person and the moment (build log
+[08](build-log/08-review-page.md)):
+
+- They're about to show their work, alone with it. Their questions are **"Am I ready?"** and
+  **"Help me get ready."** The page answers those, not "what did the tool find?".
+- A senior's review is a **walk-through**: point at the line, say why, show the better version,
+  name the idea.
+- It ends with a **moment**: what's done, what's left, and "run me again to check".
+
+**Chosen: a ready check, then a walk-through, in the reviewer's voice.**
+
+- **The ready check** opens with the answer ("Almost ready. Two things first."), the reviewer's
+  summary, and "Walk me through it". The problems sit below as cards grouped by what to do, with
+  "What you did well" beside them.
+- **The walk-through** shows one problem at a time. The reviewer introduces each one ("Let's start
+  with the one that matters most."); then what could happen, why it happens, how to fix it, and
+  where. The answers are "Got it, next", "Later" and "Not a problem here". A step bar ends at
+  "Ready".
+- **The end** says what you'll fix, what's left for later, and to run it again.
+- **No chat box.** A conversation (concept L2) felt the most like a mentor, but every question
+  would be another paid call, and it looks like every other AI chat. The voice carries the warmth
+  instead, at no extra cost.
+
+![The ready check, light](design/serve-demo-light.png)
+
+![The walk-through](design/serve-demo-walk.png)
+
+Planned to complete it: the code around the line and "learn more" (#17); "Try this instead" as
+code (#36); reviewing a branch's changes rather than a folder (#37); "You're getting better at" (#32); "Copy
+for your PR description" (#19).

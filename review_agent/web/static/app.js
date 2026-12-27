@@ -1,0 +1,288 @@
+// The review page. Start a review, see what it's doing, then a ready check ("am I ready?") and a
+// walk-through of each problem, one at a time, in the reviewer's voice. Plain JavaScript, no
+// build step. Every piece of text from a review goes in via textContent, never as HTML.
+
+const $ = (id) => document.getElementById(id);
+const money = (n) => `$${Number(n).toFixed(2)}`;
+const WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
+const count = (n, one, many) => `${WORDS[n] || n} ${n === 1 ? one : many}`;
+const lower = (s) => s.charAt(0).toLowerCase() + s.slice(1);
+
+const GROUPS = [
+  { key: "fix", title: "Before your pull request", note: "These would hurt someone using your app.", severities: ["critical", "high"] },
+  { key: "worth", title: "Worth fixing", note: "Not urgent, but they'll bite later.", severities: ["medium"] },
+  { key: "later", title: "When you have time", note: "Small things.", severities: ["low"] },
+];
+
+const SURE = { high: "I'm sure about this", medium: "I'm fairly sure", low: "I'm not sure; worth a look" };
+const ANSWER = { got: "Got it", later: "Later", nope: "Not a problem here" };
+
+// What the reviewer says as it opens each note: the first one, then the rest.
+const SAY = {
+  fix: ["Let's start with the one that matters most.", "Next, also before your pull request."],
+  worth: ["Nothing here has to wait for your pull request, but this one's worth fixing.",
+    "This can wait until after your pull request, but it's worth fixing."],
+  later: ["Just a small one.", "A small one, for when you have time."],
+};
+
+// What a stopped review says. Never "nothing to fix": an unfinished review isn't a result.
+const STOPPED = {
+  over_budget: (r, cap) =>
+    `I reached your ${money(cap)} cap before finishing. An unfinished review isn't a result, so I'm not showing one. Try again with a higher cap.`,
+  max_turns: () => "I ran out of steps before finishing, so I'm not showing a result.",
+  invalid_output: (r) => `My answer didn't have the shape it must have, so I'm not showing it. (${r.error})`,
+  error: (r) => `I couldn't run: ${r.error}`,
+};
+
+let config = { default_cap_usd: 0.5 };
+// The open review. Answers live on this page only; saving them comes with #18.
+let review = { notes: [], answers: new Map(), current: 0 };
+
+function el(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") node.className = v;
+    else if (k.startsWith("on")) node.addEventListener(k.slice(2), v);
+    else node.setAttribute(k, v);
+  }
+  for (const child of children) node.append(child);
+  return node;
+}
+
+function groupOf(finding) {
+  return GROUPS.find((g) => g.severities.includes(finding.severity)) || GROUPS[2];
+}
+
+function short(path) {
+  return path.replace(/\/+$/, "").split("/").pop();
+}
+
+function chip(text, cls = "") {
+  return el("span", { class: `chip ${cls}` }, text);
+}
+
+function dot(key) {
+  return el("span", { class: `dot g-${key}`, "aria-hidden": "true" });
+}
+
+// Show one view, and move focus to its heading for keyboard and screen-reader users.
+function view(name, focusId) {
+  for (const id of ["start", "working", "overview", "walk", "ready"]) $(id).hidden = id !== name;
+  $("walk-bar").hidden = name !== "walk";
+  $("steps-nav").hidden = name !== "walk";
+  window.scrollTo(0, 0);
+  if (focusId) $(focusId).focus();
+}
+
+async function init() {
+  config = await (await fetch("/api/config")).json();
+  $("cap").value = config.default_cap_usd.toFixed(2);
+  $("cap").min = config.min_cap_usd;
+  $("cap").max = config.max_cap_usd;
+  if (config.demo) {
+    $("demo-badge").hidden = false;
+    $("demo-note").hidden = false;
+    $("path").value = config.suggested_path;
+  }
+  $("ask").addEventListener("submit", start);
+  for (const b of document.querySelectorAll(".again")) b.addEventListener("click", startAgain);
+  $("begin").addEventListener("click", () => open(firstOpen()));
+  $("to-overview").addEventListener("click", overview);
+  $("back").addEventListener("click", overview);
+  $("next").addEventListener("click", () => answer("got"));
+  $("later").addEventListener("click", () => answer("later"));
+  $("nope").addEventListener("click", () => answer("nope"));
+  view("start");
+  refreshHistory();
+}
+
+function startAgain() {
+  $("context").replaceChildren();
+  view("start", "path");
+  refreshHistory();
+}
+
+async function start(event) {
+  event.preventDefault();
+  const path = $("path").value.trim();
+  const cap = Number($("cap").value);
+  $("path-error").textContent = "";
+  if (!path) {
+    $("path-error").textContent = "Which folder? Paste its path.";
+    $("path").focus();
+    return;
+  }
+  $("go").disabled = true;
+  const response = await fetch("/api/reviews", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ path, cap_usd: cap }),
+  });
+  const data = await response.json();
+  $("go").disabled = false;
+  if (!response.ok) {
+    $("path-error").textContent = typeof data.detail === "string" ? data.detail : "That didn't work. Check the folder and the cap.";
+    return;
+  }
+  watch(data);
+}
+
+function watch(job) {
+  $("context").replaceChildren(chip(short(job.path), "mono"), chip(`stops at ${money(job.cap_usd)}`));
+  const steps = $("steps");
+  steps.replaceChildren(el("li", { class: "now" }, "Getting started"));
+  view("working", "working-title");
+
+  const source = new EventSource(`/api/reviews/${job.id}/events`);
+  source.addEventListener("progress", (e) => {
+    const { text } = JSON.parse(e.data);
+    steps.querySelector(".now")?.classList.remove("now");
+    steps.append(el("li", { class: "now" }, text.charAt(0).toUpperCase() + text.slice(1)));
+  });
+  source.addEventListener("done", (e) => {
+    source.close();
+    received(JSON.parse(e.data).result, job);
+  });
+}
+
+function received(r, job) {
+  const secs = (r.duration_ms / 1000).toFixed(0);
+  $("context").replaceChildren(chip(short(job.path), "mono"),
+    chip(`${r.turns} steps · ${secs} s · ${money(r.cost_usd)}`));
+  $("sign").textContent =
+    `Reviewed by ${r.model || config.model} in ${secs} seconds, for ${money(r.cost_usd)} of your ${money(job.cap_usd)} cap.` +
+    (r.refused_calls.length ? ` ${count(r.refused_calls.length, "step was", "steps were")} refused by the guard.` : "");
+  review = {
+    ok: r.status === "ok",
+    stopped: r.status === "ok" ? "" : (STOPPED[r.status] || STOPPED.error)(r, job.cap_usd),
+    summary: r.summary || "",
+    strengths: r.strengths || [],
+    notes: r.status === "ok"
+      ? GROUPS.flatMap((g) => r.findings.filter((f) => g.severities.includes(f.severity)))
+      : [],
+    answers: new Map(),
+    current: 0,
+  };
+  overview();
+  refreshHistory();
+}
+
+// The ready check: the answer to "am I ready?" first, then what's in the way.
+function overview() {
+  const fix = review.notes.filter((f) => groupOf(f).key === "fix").length;
+  const rest = review.notes.length - fix;
+  let verdict;
+  let begin = "";
+  if (!review.ok) verdict = "This review didn't finish";
+  else if (fix) [verdict, begin] = [`Almost ready. ${count(fix, "thing", "things")} first.`, "Walk me through it →"];
+  else if (rest) [verdict, begin] = ["Ready for your pull request.", `Look at the ${rest === 1 ? "one thing" : "rest"} →`];
+  else verdict = "You're good to go.";
+
+  $("verdict").textContent = verdict;
+  $("letter").textContent = review.ok ? review.summary : review.stopped;
+  if (begin && review.answers.size) {
+    begin = review.answers.size === review.notes.length ? "Go through them again →" : "Carry on →";
+  }
+  $("begin").textContent = begin;
+  $("begin").hidden = !begin;
+  $("good").hidden = !review.strengths.length;
+  $("good-list").replaceChildren(...review.strengths.map((s) => el("li", {}, s)));
+
+  $("groups").replaceChildren(...GROUPS.map((g) => {
+    const items = review.notes.map((f, i) => [f, i]).filter(([f]) => groupOf(f) === g);
+    if (!items.length) return "";
+    return el("section", { class: "group", "aria-labelledby": `group-${g.key}` },
+      el("h2", { id: `group-${g.key}` }, g.title),
+      el("p", { class: "group-note" }, g.note),
+      ...items.map(([f, i]) => card(f, i, g)));
+  }));
+  view("overview", "verdict");
+}
+
+function card(f, i, g) {
+  const given = review.answers.get(i);
+  const chips = el("div", { class: "chips" }, chip(`${short(f.file)}:${f.line}`, "mono"),
+    chip(SURE[f.confidence] || ""));
+  if (given) chips.append(chip(ANSWER[given], `answer a-${given}`));
+  return el("article", { class: `card item g-${g.key}${given ? " answered" : ""}` },
+    el("span", { class: "bar", "aria-hidden": "true" }),
+    el("div", { class: "body" }, el("h3", {}, f.title), el("p", {}, f.impact), chips),
+    el("button", { type: "button", class: "plain go", onclick: () => open(i),
+      "aria-label": `Walk me through it: ${f.title}` }, given ? "Look again →" : "Walk me through it →"));
+}
+
+function firstOpen() {
+  const i = review.notes.findIndex((_, n) => !review.answers.has(n));
+  return i < 0 ? 0 : i;
+}
+
+// The walk-through: one note, introduced by the reviewer.
+function open(i) {
+  review.current = i;
+  const f = review.notes[i];
+  const g = groupOf(f);
+  $("say").textContent = SAY[g.key][i === 0 ? 0 : 1];
+  $("note-chips").replaceChildren(el("span", { class: `chip group-chip g-${g.key}` }, dot(g.key), g.title),
+    chip(SURE[f.confidence] || ""));
+  $("note-title").textContent = f.title;
+  $("impact").textContent = f.impact;
+  $("why").textContent = f.explanation;
+  $("fix").textContent = f.suggestion;
+  $("where").replaceChildren("In ", el("span", { class: "mono" }, f.file), `, line ${f.line}`);
+  $("next").textContent = i === review.notes.length - 1 ? "Got it, finish" : "Got it, next";
+  drawSteps();
+  view("walk", "note-title");
+}
+
+function drawSteps() {
+  const pills = review.notes.map((f, i) => {
+    const g = groupOf(f);
+    const here = i === review.current;
+    const b = el("button", { type: "button", class: `pill${here ? " on" : ""}${review.answers.has(i) ? " done" : ""}`,
+      title: f.title, onclick: () => open(i) }, dot(g.key), here ? f.title : String(i + 1));
+    if (here) b.setAttribute("aria-current", "step");
+    b.setAttribute("aria-label", `${i + 1}: ${f.title}${review.answers.has(i) ? ` (${ANSWER[review.answers.get(i)]})` : ""}`);
+    return b;
+  });
+  pills.push(el("span", { class: "pill end" }, "Ready"));
+  $("steps-nav").replaceChildren(...pills);
+}
+
+function answer(kind) {
+  review.answers.set(review.current, kind);
+  const next = review.current + 1;
+  if (next < review.notes.length) open(next);
+  else finish();
+}
+
+// The end: what's done, what's left, in plain words.
+function finish() {
+  const fixIdx = review.notes.map((f, i) => [f, i]).filter(([f]) => groupOf(f).key === "fix").map(([, i]) => i);
+  const waiting = fixIdx.filter((i) => review.answers.get(i) === "later").length;
+  const by = (kind) => [...review.answers.values()].filter((a) => a === kind).length;
+  $("tick").textContent = waiting ? "…" : "✓";
+  $("tick").classList.toggle("waiting", waiting > 0);
+  $("ready-title").textContent = waiting
+    ? `${count(waiting, "thing is", "things are")} still waiting before your pull request.`
+    : "That's everything before your pull request.";
+  const parts = [];
+  if (by("got")) parts.push(`You'll fix ${lower(count(by("got"), "thing", "things"))}.`);
+  if (by("later")) parts.push(`${count(by("later"), "thing is", "things are")} left for later.`);
+  if (by("nope")) parts.push(`You marked ${lower(count(by("nope"), "note", "notes"))} as not a problem here.`);
+  parts.push("When you've made your changes, run me again to check them.");
+  $("ready-text").textContent = parts.join(" ");
+  view("ready", "ready-title");
+}
+
+async function refreshHistory() {
+  const jobs = await (await fetch("/api/reviews")).json();
+  $("history").hidden = !jobs.length;
+  $("history-list").replaceChildren(...jobs.map((j) => {
+    let state = "still running";
+    if (j.status === "ok") state = j.findings ? `${count(j.findings, "thing", "things")} to look at` : "good to go";
+    else if (j.status !== "running") state = j.status === "over_budget" ? `stopped at the ${money(j.cap_usd)} cap` : "didn't finish";
+    return el("li", {}, el("span", { class: "mono" }, short(j.path)), el("span", { class: "muted" }, lower(state)));
+  }));
+}
+
+init();

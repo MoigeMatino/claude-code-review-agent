@@ -1,0 +1,185 @@
+"""review-agent-serve: the review page, on this computer only.
+
+One page and a small JSON API. A review runs in the background; its progress streams to the page
+as server-sent events. Reviews are kept in memory for now (history across restarts is #19).
+
+Safety, because this server can start reviews that cost money and read local folders:
+- it listens on 127.0.0.1 only, never on the network;
+- it answers only requests addressed to localhost (blocks DNS rebinding);
+- it starts a review only from a JSON request with no foreign Origin, so a web page you visit
+  can't start one behind your back.
+"""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import itertools
+import json
+from collections.abc import Sequence
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+from starlette.middleware.trustedhost import TrustedHostMiddleware
+
+from ..agent import DEFAULT_BUDGET_USD, DEFAULT_MODEL, ReviewResult, review
+from ..demo import DEMO_MODEL, make_demo_query
+from ..freeze import BENCH
+
+STATIC = Path(__file__).parent / "static"
+HOST = "127.0.0.1"
+DEFAULT_PORT = 8765
+MIN_CAP, MAX_CAP = 0.05, 5.00
+LOCAL_HOSTS = ["127.0.0.1", "localhost"]
+
+
+class ReviewRequest(BaseModel):
+    path: str
+    cap_usd: float = DEFAULT_BUDGET_USD
+
+
+@dataclass
+class Job:
+    id: int
+    path: str
+    cap_usd: float
+    events: list[dict] = field(default_factory=list)
+    result: ReviewResult | None = None
+    changed: asyncio.Event = field(default_factory=asyncio.Event)
+
+    def add(self, event: dict) -> None:
+        self.events.append(event)
+        self.changed.set()
+
+    def summary(self) -> dict:
+        r = self.result
+        return {
+            "id": self.id,
+            "path": self.path,
+            "cap_usd": self.cap_usd,
+            "status": r.status if r else "running",
+            "findings": len(r.findings) if r else None,
+            "cost_usd": r.cost_usd if r else None,
+        }
+
+
+def create_app(review_fn=review, *, demo: bool = False, model: str = DEFAULT_MODEL) -> FastAPI:
+    """The app. `review_fn` is injected so tests (and demo mode) never call Claude."""
+    app = FastAPI(title="review agent", docs_url=None, redoc_url=None, openapi_url=None)
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=LOCAL_HOSTS)
+    jobs: dict[int, Job] = {}
+    ids = itertools.count(1)
+    tasks: set[asyncio.Task] = set()  # keep a reference so running reviews aren't collected
+
+    if demo:
+        demo_query = make_demo_query()
+
+        async def run_review(path, **kw):
+            return await review_fn(path, query_fn=demo_query, model=DEMO_MODEL, **kw)
+    else:
+
+        async def run_review(path, **kw):
+            return await review_fn(path, model=model, **kw)
+
+    async def run(job: Job) -> None:
+        def progress(line: str) -> None:
+            job.add({"type": "progress", "text": line})
+
+        try:
+            job.result = await run_review(job.path, budget_usd=job.cap_usd, on_progress=progress)
+        except Exception as exc:  # never leave a page waiting on a review that died
+            job.result = ReviewResult(status="error", error=f"{type(exc).__name__}: {exc}")
+        job.add({"type": "done", "result": job.result.to_dict()})
+
+    @app.get("/")
+    async def page() -> FileResponse:
+        return FileResponse(STATIC / "index.html")
+
+    @app.get("/api/config")
+    async def config() -> dict:
+        return {
+            "demo": demo,
+            "model": DEMO_MODEL if demo else model,
+            "default_cap_usd": DEFAULT_BUDGET_USD,
+            "min_cap_usd": MIN_CAP,
+            "max_cap_usd": MAX_CAP,
+            # In demo mode, suggest the codebase the sample review is about.
+            "suggested_path": str(BENCH / "codebases" / "invoicing") if demo else "",
+        }
+
+    # The origin check runs before the body is read, so a foreign request gets a plain refusal.
+    @app.post("/api/reviews", status_code=201, dependencies=[Depends(check_same_origin)])
+    async def start(body: ReviewRequest) -> dict:
+        if not MIN_CAP <= body.cap_usd <= MAX_CAP:
+            raise HTTPException(400, f"The cap must be between ${MIN_CAP:.2f} and ${MAX_CAP:.2f}.")
+        folder = Path(body.path).expanduser()
+        if not folder.is_dir():
+            raise HTTPException(400, f"There's no folder at {body.path}.")
+        job = Job(next(ids), str(folder.resolve()), body.cap_usd)
+        jobs[job.id] = job
+        task = asyncio.create_task(run(job))
+        tasks.add(task)
+        task.add_done_callback(tasks.discard)
+        return job.summary()
+
+    @app.get("/api/reviews")
+    async def history() -> list[dict]:
+        return [j.summary() for j in sorted(jobs.values(), key=lambda j: -j.id)]
+
+    @app.get("/api/reviews/{job_id}/events")
+    async def events(job_id: int) -> StreamingResponse:
+        job = jobs.get(job_id)
+        if not job:
+            raise HTTPException(404, "No such review.")
+
+        async def stream():
+            sent = 0
+            while True:
+                while sent < len(job.events):
+                    event = job.events[sent]
+                    sent += 1
+                    yield f"event: {event['type']}\ndata: {json.dumps(event)}\n\n"
+                    if event["type"] == "done":
+                        return
+                job.changed.clear()
+                if sent == len(job.events):
+                    await job.changed.wait()
+
+        return StreamingResponse(stream(), media_type="text/event-stream")
+
+    app.mount("/static", StaticFiles(directory=STATIC), name="static")
+    return app
+
+
+def check_same_origin(request: Request) -> None:
+    """Refuse anything a web page on another site could send: forms and foreign origins."""
+    if request.headers.get("content-type", "").split(";")[0].strip() != "application/json":
+        raise HTTPException(415, "Send JSON.")
+    origin = request.headers.get("origin")
+    if origin and origin != f"{request.url.scheme}://{request.headers.get('host')}":
+        raise HTTPException(403, "Reviews can only be started from this page.")
+
+
+def main(argv: Sequence[str] | None = None, run_server=None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="review-agent-serve", description="Open the review page on this computer."
+    )
+    parser.add_argument("--port", type=int, default=DEFAULT_PORT)
+    parser.add_argument("--model", default=DEFAULT_MODEL)
+    parser.add_argument(
+        "--demo", action="store_true", help="a scripted Claude: no API key, no cost, sample review"
+    )
+    args = parser.parse_args(argv)
+    app = create_app(demo=args.demo, model=args.model)
+    note = " (demo: no Claude, no cost)" if args.demo else ""
+    print(f"Review page: http://{HOST}:{args.port}{note}. Ctrl+C to stop.")
+    if run_server is None:
+        import uvicorn
+
+        run_server = uvicorn.run
+    run_server(app, host=HOST, port=args.port, log_level="warning")
+    return 0

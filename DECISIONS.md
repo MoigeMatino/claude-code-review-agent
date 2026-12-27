@@ -129,3 +129,36 @@ Done before the first live run, so the benchmark measures the prompt people will
 Rejected: making strengths optional (an empty list already says "nothing stood out", and a
 missing field would hide an old or broken answer); scoring strengths (nothing to check them
 against, and praise isn't what the benchmark measures).
+
+## 013. The review page runs on this computer only, with a free demo mode
+
+Status: accepted (issue #16)
+
+`make serve` is FastAPI and uvicorn (approved) serving one plain HTML page, no build step. It
+listens on 127.0.0.1, accepts only requests addressed to localhost (against DNS rebinding), and
+starts a review only from a JSON request with no foreign Origin, so another website can't start a
+paid review. Progress streams as server-sent events: one direction is all it needs.
+
+`make demo` runs the real `review()` with a scripted Claude: the real guard checks each scripted
+call, and the sample answer goes through the real parser. The page says it's a demo, and every
+demo review returns the same sample.
+
+Rejected: a hosted page (it would need accounts and someone else's code on our server); a
+JavaScript framework (one page doesn't need a build step); a demo that skips the real code (it
+would show a page, not the product).
+
+## 014. The review page is a ready check, then a walk-through, in the reviewer's voice
+
+Status: accepted (issue #16)
+
+The page answers the person's question first: "Almost ready. Two things first." Below, the problems
+are grouped by what to do, with what was done well beside them. "Walk me through it" opens one
+problem at a time, introduced by the reviewer, with what could happen, why, how to fix it and
+where; the answers are "Got it, next", "Later" and "Not a problem here" (kept on the page until #18).
+It ends with what's left and "run me again to check them". Type and colours stay G1.
+
+Chosen by the owner after three rounds (build log 08). Rejected: a list of cards (generic); a
+checklist rail (it read as a report card); notes in the margin of the code (every problem on screen
+at once); a printed report (too much); a chat with the reviewer (each question a paid call, it
+looks like every AI chat, and models cave when pushed back on). The reviewer's voice keeps the
+warmth of the chat at no extra cost.
