@@ -16,7 +16,10 @@
   <span class="chip demo" id="demo-badge" hidden>Demo: no Claude, no cost</span>
   <span id="context" class="context"></span>
   <nav id="steps-nav" class="steps-nav" aria-label="Walk-through" hidden></nav>
-  <a id="progress-link" class="top-link" href="/progress" hidden>Your progress</a>
+  <nav id="top-links" class="top-links" aria-label="Pages" hidden>
+    <a id="progress-link" href="/progress">Your progress</a>
+    <a id="trust-link" href="/trust">How far to trust me</a>
+  </nav>
 </header>
 
 <main id="main">
@@ -81,6 +84,22 @@
         <ul id="again-list"></ul>
       </div>
       <p id="progress-note" class="progress-note"></p>
+    </div>
+    <p class="back"><a href="/">← Get a review</a></p>
+  </section>
+
+  <!-- How much to trust the reviewer: the benchmark, in plain words. -->
+  <section id="trust" class="view narrow" hidden aria-labelledby="trust-title">
+    <h1 id="trust-title" tabindex="-1">How much should you trust me?</h1>
+    <p class="lead">I'm tested on code with bugs planted on purpose, where the right answers are
+      known and kept where I can't read them. Here's what those tests found.</p>
+    <div id="trust-body"></div>
+    <div class="card trust-close">
+      <h2>In short</h2>
+      <p>I can miss things, and I can be wrong. Treat me as a careful colleague, not the final word:
+        a second look from a person still matters, most of all for security.</p>
+      <a href="https://github.com/MoigeMatino/claude-code-review-agent/blob/main/docs/scoring.md"
+         target="_blank" rel="noopener noreferrer">How the tests are scored ↗</a>
     </div>
     <p class="back"><a href="/">← Get a review</a></p>
   </section>

@@ -67,10 +67,12 @@ function dot(key) {
 
 // Show one view, and move focus to its heading for keyboard and screen-reader users.
 function view(name, focusId) {
-  for (const id of ["start", "progress", "working", "overview", "walk", "ready"]) $(id).hidden = id !== name;
-  $("progress-link").hidden = !["start", "progress", "ready"].includes(name);
-  if (name === "progress") $("progress-link").setAttribute("aria-current", "page");
-  else $("progress-link").removeAttribute("aria-current");
+  for (const id of ["start", "progress", "trust", "working", "overview", "walk", "ready"]) $(id).hidden = id !== name;
+  $("top-links").hidden = !["start", "progress", "trust", "ready"].includes(name);
+  for (const [page, link] of [["progress", "progress-link"], ["trust", "trust-link"]]) {
+    if (name === page) $(link).setAttribute("aria-current", "page");
+    else $(link).removeAttribute("aria-current");
+  }
   $("walk-bar").hidden = name !== "walk";
   $("steps-nav").hidden = name !== "walk";
   window.scrollTo(0, 0);
@@ -108,6 +110,9 @@ async function init() {
   if (location.pathname === "/progress") {
     view("progress", "progress-title");
     refreshProgress();
+  } else if (location.pathname === "/trust") {
+    view("trust", "trust-title");
+    refreshTrust();
   } else {
     view("start");
     refreshHistory();
@@ -508,6 +513,47 @@ async function refreshProgress() {
   $("progress-note").textContent = config.demo
     ? `From ${p.reviews} reviews of branch changes in the demo's file, made up by make demo-history. Your real reviews are kept apart.`
     : `From your ${p.reviews} reviews of branch changes, on this computer. Notes you said weren't a problem don't count.`;
+}
+
+// How far to trust me: every number exactly as the benchmark report files have it.
+const listed = (ns) => (ns.length < 2 ? `${ns[0] ?? 0}` : `${ns.slice(0, -1).join(", ")} and ${ns.at(-1)}`);
+const dateOf = (iso) => new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
+
+async function refreshTrust() {
+  const t = await (await fetch("/api/trust")).json();
+  const b = t.benchmark;
+  const body = [];
+  if (!t.measured) {
+    body.push(el("div", { class: "card trust-card" },
+      el("h2", {}, "Not measured yet"),
+      el("p", {}, `The test set is ready: ${b.bugs} bugs planted in ${b.codebases.length} small codebases (${b.codebases.join(", ")}), and ${b.clean.length === 1 ? "one codebase" : `${b.clean.length} codebases`} with nothing wrong (${b.clean.join(", ")}), to count false alarms. I haven't been run against it yet, because each run costs money. Until I am, there's no number to give you, and I won't make one up.`)));
+  }
+  for (const m of t.models) {
+    const r = m.latest;
+    const per = r.runs === 1 ? "" : " (one number per run)";
+    const rows = [
+      ["Caught", `${listed(r.caught)} of ${r.planted} planted bugs${per}`],
+      ["Named the kind of problem right", `${listed(r.labelled_right)} of those`],
+      ["False alarms on the clean codebase", listed(r.false_alarms)],
+      ["Not yet checked by a person", `${listed(r.unmatched)} findings that matched no planted bug: each is either a real extra problem or a false alarm`],
+      ["Cost", `$${r.cost_per_review_usd.toFixed(2)} a review on average ($${r.cost_usd.toFixed(2)} for ${r.reviews} reviews)`],
+    ];
+    if (r.unfinished.some((n) => n)) rows.push(["Didn't finish", `${listed(r.unfinished)} reviews${per}`]);
+    const card = el("div", { class: "card trust-card" },
+      el("h2", {}, m.model),
+      el("p", { class: "muted-line" }, `Tested on ${dateOf(r.started)}, ${r.runs === 1 ? "once" : `${r.runs} runs`} of each codebase.`),
+      el("dl", { class: "facts" }, ...rows.flatMap(([k, v]) => [el("dt", {}, k), el("dd", {}, v)])));
+    if (m.earlier.length) {
+      card.append(el("h3", {}, "Earlier tests"),
+        el("ul", { class: "earlier" }, ...m.earlier.map((e) =>
+          el("li", {}, `${dateOf(e.started)}: caught ${listed(e.caught)} of ${e.planted}; false alarms ${listed(e.false_alarms)}`))));
+    }
+    body.push(card);
+  }
+  if (t.unreadable.length) {
+    body.push(el("p", { class: "muted-line" }, `Couldn't read ${t.unreadable.join(", ")}, so ${t.unreadable.length === 1 ? "it isn't" : "they aren't"} counted here.`));
+  }
+  $("trust-body").replaceChildren(...body);
 }
 
 // Your recent reviews, saved on this computer; open any of them again. A stopped review says so.

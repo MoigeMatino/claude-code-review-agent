@@ -35,6 +35,7 @@ from pydantic import BaseModel
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from ..agent import DEFAULT_BUDGET_USD, DEFAULT_MODEL, ReviewResult, review
+from ..bench import REPORTS
 from ..changes import ChangesError, changes
 from ..checklist import GROUPS, to_markdown
 from ..demo import DEMO_MODEL, make_demo_query
@@ -44,6 +45,7 @@ from ..guard import check_tool_call
 from ..lessons import LESSONS
 from ..progress import progress
 from ..store import ANSWERS, Store, StoreError, default_path, now
+from ..trust import trust
 
 STATIC = Path(__file__).parent / "static"
 HOST = "127.0.0.1"
@@ -102,7 +104,12 @@ class Job:
 
 
 def create_app(
-    review_fn=review, *, demo: bool = False, model: str = DEFAULT_MODEL, store: Store | None = None
+    review_fn=review,
+    *,
+    demo: bool = False,
+    model: str = DEFAULT_MODEL,
+    store: Store | None = None,
+    reports: Path = REPORTS,
 ) -> FastAPI:
     """The app. `review_fn` is injected so tests (and demo mode) never call Claude.
 
@@ -151,6 +158,7 @@ def create_app(
 
     @app.get("/")
     @app.get("/progress")
+    @app.get("/trust")
     async def page() -> FileResponse:
         return FileResponse(STATIC / "index.html")
 
@@ -220,6 +228,11 @@ def create_app(
                     await job.changed.wait()
 
         return StreamingResponse(stream(), media_type="text/event-stream")
+
+    # How much to trust the reviewer: the benchmark reports, as they are; or "not measured yet".
+    @app.get("/api/trust")
+    async def how_far() -> dict:
+        return await asyncio.to_thread(trust, reports)
 
     # What you're getting better at, from saved reviews of your changes. Quiet until there's enough.
     @app.get("/api/progress")
@@ -377,6 +390,9 @@ def main(argv: Sequence[str] | None = None, run_server=None) -> int:
         "--db", type=Path, help="where to save reviews and answers (default: ~/.local/share/...)"
     )
     parser.add_argument("--no-save", action="store_true", help="save nothing")
+    parser.add_argument(
+        "--reports", type=Path, default=REPORTS, help="where the benchmark reports are"
+    )
     args = parser.parse_args(argv)
     store = None
     if not args.no_save:
@@ -385,7 +401,7 @@ def main(argv: Sequence[str] | None = None, run_server=None) -> int:
         except (StoreError, sqlite3.Error, OSError) as err:
             print(f"Can't save reviews: {err}", file=sys.stderr)
             return 1
-    app = create_app(demo=args.demo, model=args.model, store=store)
+    app = create_app(demo=args.demo, model=args.model, store=store, reports=args.reports)
     note = " (demo: no Claude, no cost)" if args.demo else ""
     print(f"Review page: http://{HOST}:{args.port}{note}. Ctrl+C to stop.")
     if store:
