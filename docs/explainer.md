@@ -107,9 +107,12 @@ Full records in [DECISIONS.md](../DECISIONS.md).
 
 ## 6. What's next
 
-Live runs once billing is set up (#9 to #12; `make bench` is ready, and reviews now say what
-could happen to a user and what was done well, #31); the GitHub Action and the article
-(#13 to #15); and a review UI (#16 to #22, #32). All tracked as GitHub issues.
+The revamp is done (build log 18): the agent, the benchmark and the review page (#16 to #22,
+#32, #36, #37, #46) are built and tested. Next, once billing is set up: the first live review
+(#9), the benchmark runs (#10, #11) and triage (#12, #41). Then, with a measured result, the
+GitHub Action, the number on the site and the article (#13 to #15). Demo recordings wait on
+ffmpeg (#23); posting reviews as pull request comments is for later (#20). All tracked as GitHub
+issues.
 
 **Who the UI is for** ([`docs/product.md`](product.md)): developers without a senior engineer
 nearby, just before they open a pull request. It reads like a kind senior colleague: what's good,
