@@ -71,7 +71,7 @@ The demo is hosted: a scripted Claude reviewing a sample codebase. Its answers w
 the real server (`make recording`) and the page replays them, so there's no server behind it: it
 loads instantly and can't spend or read anything. How and why: build log 19.
 
-**Try it: https://code-review-agent-xi.vercel.app**
+**Try it: https://a-second-look.vercel.app**
 
 ## The review page
 

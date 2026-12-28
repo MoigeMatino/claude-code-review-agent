@@ -1,6 +1,6 @@
 # 19: The public demo, with no server
 
-Date: 2026-12-28. Closes #50. Live at https://code-review-agent-xi.vercel.app
+Date: 2026-12-28. Closes #50. Live at https://a-second-look.vercel.app
 
 ## In plain words
 
