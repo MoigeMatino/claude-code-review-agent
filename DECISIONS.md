@@ -192,3 +192,19 @@ fields.
 Rejected: always asking for code (a confident wrong fix teaches the wrong thing); a diff written by
 the model (it can disagree with the file); optional fields (the model could skip deciding, and old
 answers would pass unnoticed).
+
+## 017. Review what the branch changes, found with read-only git that can't run the repository's programs
+
+Status: accepted (issue #37)
+
+Before a review, the tool asks git which files the checked-out branch changes since it left `main`
+(or `master`, or a branch you choose), including uncommitted and new files. The agent gets that
+list and is asked to review those files, reading others only for context. The page offers the
+branch's changes by default, and the whole folder as the other choice; with no repository, base or
+changes, it says so and reads the whole folder. Git runs with `core.fsmonitor` and hooks switched
+off, no prompts and a 10-second limit, because the reviewed folder isn't trusted. The benchmark is
+unchanged and still reviews whole folders.
+
+Rejected: sending the diff (lines without context; the agent reads the files anyway); a git library
+(a new dependency, and git itself is already on every machine that has a branch); comparing with
+the tip of main (shows main's newer work as yours).

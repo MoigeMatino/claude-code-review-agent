@@ -7,8 +7,10 @@ import asyncio
 import json
 import sys
 from collections.abc import Sequence
+from pathlib import Path
 
 from .agent import DEFAULT_BUDGET_USD, DEFAULT_MAX_TURNS, DEFAULT_MODEL, ReviewResult, review
+from .changes import ChangesError, changes
 
 EXIT_OK, EXIT_FINDINGS, EXIT_FAILED = 0, 1, 2
 
@@ -65,10 +67,31 @@ def main(argv: Sequence[str] | None = None, review_fn=review) -> int:
     )
     parser.add_argument("--max-turns", type=int, default=DEFAULT_MAX_TURNS)
     parser.add_argument("--focus", help="what to pay most attention to")
+    parser.add_argument(
+        "--changes",
+        action="store_true",
+        help="review only what this branch changes (against main, or --base)",
+    )
+    parser.add_argument("--base", help="the branch to compare with (default: main, else master)")
     parser.add_argument("--json", action="store_true", help="print the result as JSON")
     args = parser.parse_args(argv)
 
     progress = None if args.json else (lambda line: print(f"  … {line}", file=sys.stderr))
+    files = None
+    if args.changes or args.base:
+        try:
+            branch = changes(Path(args.path), args.base)
+        except ChangesError as err:
+            print(err, file=sys.stderr)
+            return EXIT_FAILED
+        if branch is None:
+            print("Not a git repository: reviewing the whole folder.", file=sys.stderr)
+        elif not branch.files:
+            against = f"against {branch.base}" if branch.base else "(no main or master)"
+            print(f"No changes {against}: reviewing the whole folder.", file=sys.stderr)
+        else:
+            files = branch.files
+            print(f"{branch.branch} → {branch.base} · {len(files)} files", file=sys.stderr)
     result = asyncio.run(
         review_fn(
             args.path,
@@ -76,6 +99,7 @@ def main(argv: Sequence[str] | None = None, review_fn=review) -> int:
             budget_usd=args.max_cost,
             max_turns=args.max_turns,
             focus=args.focus,
+            files=files,
             on_progress=progress,
         )
     )

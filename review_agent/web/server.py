@@ -8,6 +8,8 @@ Safety, because this server can start reviews that cost money and read local fol
 - it answers only requests addressed to localhost (blocks DNS rebinding);
 - it starts a review only from a JSON request with no foreign Origin, so a web page you visit
   can't start one behind your back;
+- it runs only read-only git commands, with the repository's own programs (fsmonitor, external
+  diff) switched off, to find what a branch changes;
 - it shows code only from files a finished review cited, inside the reviewed folder, under the
   same rules as the agent's own guard. Browsers don't let another site read these answers.
 """
@@ -21,6 +23,7 @@ import json
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Literal
 
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, StreamingResponse
@@ -29,6 +32,7 @@ from pydantic import BaseModel
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from ..agent import DEFAULT_BUDGET_USD, DEFAULT_MODEL, ReviewResult, review
+from ..changes import ChangesError, changes
 from ..demo import DEMO_MODEL, make_demo_query
 from ..findings import MAX_FIX_LINES
 from ..freeze import BENCH
@@ -47,6 +51,13 @@ MAX_FILE_BYTES = 1_000_000
 class ReviewRequest(BaseModel):
     path: str
     cap_usd: float = DEFAULT_BUDGET_USD
+    scope: Literal["changes", "folder"] = "changes"  # what the branch changes, or everything
+    base: str | None = None  # the branch to compare with; default main, else master
+
+
+class InspectRequest(BaseModel):
+    path: str
+    base: str | None = None
 
 
 @dataclass
@@ -57,6 +68,7 @@ class Job:
     events: list[dict] = field(default_factory=list)
     result: ReviewResult | None = None
     changed: asyncio.Event = field(default_factory=asyncio.Event)
+    branch: dict | None = None  # what the branch changes, when only that is reviewed
 
     def add(self, event: dict) -> None:
         self.events.append(event)
@@ -71,6 +83,7 @@ class Job:
             "status": r.status if r else "running",
             "findings": len(r.findings) if r else None,
             "cost_usd": r.cost_usd if r else None,
+            "branch": self.branch,
         }
 
 
@@ -96,8 +109,11 @@ def create_app(review_fn=review, *, demo: bool = False, model: str = DEFAULT_MOD
         def progress(line: str) -> None:
             job.add({"type": "progress", "text": line})
 
+        files = job.branch["files"] if job.branch else None
         try:
-            job.result = await run_review(job.path, budget_usd=job.cap_usd, on_progress=progress)
+            job.result = await run_review(
+                job.path, budget_usd=job.cap_usd, on_progress=progress, files=files
+            )
         except Exception as exc:  # never leave a page waiting on a review that died
             job.result = ReviewResult(status="error", error=f"{type(exc).__name__}: {exc}")
         job.add({"type": "done", "result": job.result.to_dict()})
@@ -128,11 +144,24 @@ def create_app(review_fn=review, *, demo: bool = False, model: str = DEFAULT_MOD
         if not folder.is_dir():
             raise HTTPException(400, f"There's no folder at {body.path}.")
         job = Job(next(ids), str(folder.resolve()), body.cap_usd)
+        if body.scope == "changes":
+            branch = await asyncio.to_thread(read_changes, folder, body.base)
+            if branch and branch["files"]:
+                job.branch = branch
         jobs[job.id] = job
         task = asyncio.create_task(run(job))
         tasks.add(task)
         task.add_done_callback(tasks.discard)
         return job.summary()
+
+    # What the folder's branch changes, so the page can say so before a review starts.
+    @app.post("/api/inspect", dependencies=[Depends(check_same_origin)])
+    async def inspect(body: InspectRequest) -> dict:
+        folder = Path(body.path).expanduser()
+        if not folder.is_dir():
+            raise HTTPException(400, f"There's no folder at {body.path}.")
+        branch = await asyncio.to_thread(read_changes, folder, body.base)
+        return {"repo": branch is not None, **(branch or {})}
 
     @app.get("/api/reviews")
     async def history() -> list[dict]:
@@ -205,6 +234,15 @@ def excerpt(root: Path, file: str, line: int, around: int = 3, span: int = 1) ->
         "total": len(lines),
         "lines": lines[start - 1 : end],
     }
+
+
+def read_changes(folder: Path, base: str | None) -> dict | None:
+    """The branch's changes as the page shows them; a plain refusal for an unknown base."""
+    try:
+        found = changes(folder, base)
+    except ChangesError as err:
+        raise HTTPException(400, str(err)) from None
+    return found.to_dict() if found else None
 
 
 def check_same_origin(request: Request) -> None:

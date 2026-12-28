@@ -114,3 +114,10 @@ def test_a_path_that_is_not_a_folder_never_reaches_claude(tmp_path):
     fake = FakeQuery()
     r = run(tmp_path / "missing", fake)
     assert r.status == "error" and fake.calls == []
+
+
+def test_changed_files_reach_the_prompt(tmp_path):
+    fake = FakeQuery(result(structured=GOOD_REVIEW))
+    run(tmp_path, fake, files=["shop/cart.py"])
+    prompt, _ = fake.calls[0]
+    assert "- shop/cart.py" in prompt and "Review the changes on this branch" in prompt
