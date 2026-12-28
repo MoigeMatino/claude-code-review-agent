@@ -293,15 +293,16 @@ Rejected: checking contrast by eye in screenshots (missed three failing pairs); 
 every page (only the walk-through repeats the same three choices); faded answered notes (opacity
 pulled their text under 4.5:1; they get a sunk background instead).
 
-## 024. The hosted version is the demo only, with no API key
+## 024. The public demo is a recording replayed in the page, hosted as static files
 
 Status: accepted (issue #50)
 
-The public site runs `review-agent-serve --public`: a scripted Claude, the sample codebase
-whatever path is sent, no git, nothing saved, at most 10 reviews at once. The server has no API
-key. The same-origin check compares host names, so it works behind Render's HTTPS proxy without
-trusting forwarded headers.
+`make recording` asks the real server, in its public demo mode (`create_app(public=True)`: the
+sample codebase only, no git, nothing saved), every question the page can ask, and writes
+`static/recording.json`. On Vercel, `replay.js` answers the page from it. No server, no key, no
+cold start. A test fails if the committed recording differs from a fresh one.
 
-Rejected: hosting real reviews (cost, abuse, strangers' code, and a server that reads any path it
-is given); reviewing a visitor's public GitHub repository (still a paid call per visitor);
-`--proxy-headers` to fix the scheme (a client can forge them).
+Rejected: a `--public` server on Render's free plan (built first; the first visit after 15 quiet
+minutes waits about a minute); the same server on Vercel (its Python functions don't keep a
+running review between requests); Render's paid plan (cost, for answers known in advance);
+hosting real reviews (cost, abuse, strangers' code).
