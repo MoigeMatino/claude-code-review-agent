@@ -1,72 +1,80 @@
-# 19: The public demo, hosted
+# 19: The public demo, with no server
 
-Date: 2026-12-28. Closes #50 once the owner connects it on Render.
+Date: 2026-12-28. Closes #50 once the owner connects it on Vercel.
 
 ## In plain words
 
 Anyone can now try second look from a link, without installing anything. The hosted version is
-the demo only: a scripted stand-in for Claude reviewing one sample codebase, and it says so on
-the page. The server has no API key, so it can't spend money, and it never reads a folder a
-visitor names, so it can't show anything but the sample. To review your own code, you still run
-it on your own computer.
+the demo: a scripted stand-in for Claude reviewing one sample codebase, and it says so on the
+page. It has no server behind it at all. The demo's answers were recorded once from the real
+program, and the page plays them back in your browser. So it loads instantly, never sleeps,
+can't spend money and can't read anything. To review your own code, you still run it on your own
+computer.
 
-## The plan
+## The plan, and how it changed
 
-1. A `--public` mode: always the demo, the sample codebase whatever path is sent, no git, nothing
-   saved, a cap on reviews running at once.
-2. The page says it's a public demo and links to the code.
-3. A Docker image with only what the demo reads, and a Render Blueprint.
-4. Check it in the built container, not only in tests.
+The first version (pull request #51, merged) hosted the demo on Render, as a `--public` server mode with
+a Docker image. The owner pointed out that Render's free plan sleeps after 15 quiet minutes, so
+the first visitor waits about a minute. Moving the server to Vercel wouldn't fix it: Vercel runs
+Python as short-lived functions that forget everything between requests, and the page starts a
+review in one request and streams its steps in another.
+
+The better answer: the public demo is scripted, so every answer is known in advance. Record them
+once; replay them in the page. No server means nothing to wake, nothing to pay for and nothing to
+attack. The server mode stayed, without its hosting parts, because it's what makes the recording.
 
 ## What was done
 
-- **`review-agent-serve --public`** (`serve_public` in `server.py`):
-  - listens on Render's `PORT`, and accepts only its own host name (`RENDER_EXTERNAL_HOSTNAME`,
-    set by Render) plus localhost;
-  - every review is of `bench/codebases/invoicing`, whatever path is sent, as the whole folder:
-    "review the branch" would run git on a visitor's say-so, so `/api/inspect` answers
-    "not a repository" without running anything;
-  - nothing a visitor does is saved; answers come back `{"saved": false}`;
-  - "Your progress" and the past reviews show the made-up history (`make demo-history`'s), written
-    to a throwaway file at start, and labelled as made up;
-  - at most 10 reviews run at once (a polite "try again in a minute" after that); finished reviews
-    beyond 200 are forgotten, so memory can't grow without end;
-  - `/health` for Render's check.
-- **The origin check compares host names, not schemes.** Behind Render's proxy the browser speaks
-  https and the server sees http, so `https://host` never matched `http://host`. Trusting the
-  proxy's forwarded headers would fix that, but a client can make those up (tariff-rag learned
-  this, build log 05 there). Comparing host names needs no trust at all.
-- **The page** shows a public-demo note with a link to the code, a read-only "the sample
-  invoicing codebase" in place of the folder box, and hides the promises that describe running it
-  yourself.
-- **`Dockerfile`**: two stages, Python 3.14, runs as a non-root user. It copies the code, the
-  sample codebase and `reports/`, and nothing else: not the answer key, not the other codebases,
-  not tests or docs. `.dockerignore` keeps `.env` out of the build context entirely.
-- **`render.yaml`**: free plan, Frankfurt, deploys only after CI passes. No environment variables
-  at all, on purpose.
-- **Tests:** 8 in `tests/test_public.py`, one per rule above, plus the demo note's colours in the
-  contrast test. 310 in all.
-- **Checked in the container:** built the image, ran it, asked it to review `/etc`: it reviewed
-  the sample. Screenshots of the start page, a review and the progress page from the container.
+- **`create_app(public=True)`**: the demo as the public sees it. Every review is of
+  `bench/codebases/invoicing`, whatever path is sent, as the whole folder; `/api/inspect` answers
+  "not a repository" without running git; nothing is saved; "Your progress" and the past reviews
+  are the made-up history, labelled as made up.
+- **`make recording`** (`review_agent/web/record.py`) runs that app in-process and asks it every
+  question the page can ask: the review and its seven steps, the code around each note at each
+  width "Show me more" offers, each made-up past review reopened, each checklist, the progress
+  and trust pages. It writes `static/recording.json` (54 KB). A fixed date and no real timings
+  make it the same every time; paths are made relative, so it never holds the folder it was made
+  in.
+- **`static/replay.js`** stands in for `fetch` and `EventSource` and answers from the recording.
+  The steps arrive 0.9 seconds apart, as in `make demo`. Answers come back "not saved".
+- **`scripts/static-site.sh`** copies the page into `site/` and adds `replay.js` before
+  `app.js`. The local server's page never loads it.
+- **`vercel.json`**: runs that script, serves `site/`, sends `/progress` and `/trust` to the page,
+  and sets security headers, including a Content-Security-Policy that allows only the site's own
+  scripts, styles and requests.
+- **The page** shows a public-demo note linking to the code, "the sample invoicing codebase" in
+  place of the folder box, and hides the promises that describe running it yourself.
+- **A favicon**: the page never had one; a public site should.
+- **Tests (9 in `tests/test_public.py`):** the public rules; **the committed recording equals a
+  fresh one** (change the server and the test says to run `make recording`); the recording covers
+  every note at every width and every past review; it holds no home folder; the build puts
+  `replay.js` first; Vercel serves only the build. 311 in all.
+- **Checked in a browser:** built the site, served it with the same headers Vercel will send, and
+  drove it in headless Chrome: a review with its steps, the walk-through, "Show me more", the next
+  note, the checklist, a reopened past review, progress and trust. No errors, nothing blocked.
 
 ## What I learned
 
-- **Host the demo, not the tool.** The real tool reads folders and spends money; a public server
-  must do neither. A demo that's honest about being one shows the product without the risk.
-- **`reports/` was empty, and git doesn't keep empty folders.** The image built here and would
-  have failed on Render. A README in the folder fixes it and says what goes there.
-- **Prefer a check that needs no trust** over a header that has to be trusted.
+- **Host the demo, not the tool.** The real tool reads folders and spends money; a public page
+  must do neither.
+- **If the answers are known, you don't need a server.** A recording is faster, free and has
+  nothing to attack. The test that re-records keeps it honest.
+- **Make recordings deterministic.** A fixed clock and no measured timings let a test compare
+  byte for byte.
+- **Listen to the first-visit experience.** "Render takes a while to start" was the right
+  objection; the fix was a different design, not a different host.
 
 ## Questions you could be asked
 
+**Isn't a recorded demo a bit of a cheat?**
+It would be if it pretended otherwise. The page says it's scripted, on every view, and the trust
+page says the real reviewer isn't measured yet. The recording is made by the real server code, and
+a test fails if they drift apart.
+
 **Why not let visitors review their own GitHub repository?**
 That needs a real Claude call per visitor: real cost, abuse, and code from strangers. The demo's
-job is to show how a review reads. Reviewing real code is what running it locally is for.
+job is to show how a review reads.
 
-**Isn't a scripted demo a bit of a cheat?**
-It would be if it pretended otherwise. The page says it's scripted, on every view, and the trust
-page says the real reviewer isn't measured yet.
-
-**What stops someone flooding it?**
-Each review is a scripted few seconds with no cost; at most 10 run at once, and old ones are
-forgotten. The free plan's own limits do the rest.
+**Why Vercel and not GitHub Pages?**
+Either serves static files. Vercel also sends the security headers from `vercel.json` and maps
+`/progress` and `/trust` to the page; GitHub Pages can do neither.
