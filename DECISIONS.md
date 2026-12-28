@@ -278,3 +278,17 @@ keep working.
 
 Rejected: renaming everything (breaks links from the site and articles for a cosmetic gain);
 "Take a second look" as the name (a sentence, not a name).
+
+## 023. Contrast is a test, not a judgement; keys are single letters, only in the walk-through
+
+Status: accepted (issue #22)
+
+`tests/test_contrast.py` reads the colours from `app.css` and checks every pair the page uses for
+text at 4.5:1 and every coloured mark at 3:1 (WCAG AA), in light and dark. A colour change that
+fails can't be merged. The walk-through takes G, L, N and Esc, announced with
+`aria-keyshortcuts`; the visible hints are hidden from screen readers and on touch screens. Keys
+never fire while typing or with Ctrl, Alt or Cmd held.
+
+Rejected: checking contrast by eye in screenshots (missed three failing pairs); shortcuts on
+every page (only the walk-through repeats the same three choices); faded answered notes (opacity
+pulled their text under 4.5:1; they get a sunk background instead).

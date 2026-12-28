@@ -94,6 +94,11 @@ After five reviews of your branches, "Your progress" (top right, or `/progress`)
 getting better at: kinds of problem that came up before and haven't since. No scores. `make demo-history` writes a made-up
 history into the demo's file so you can see it.
 
+On a keyboard, the walk-through takes single keys: **G** got it, **L** later, **N** not a problem
+here, **Esc** back to the overview. Every control can be reached with Tab and shows where focus
+is. It follows your system's light or dark setting, and every text colour passes the 4.5:1
+contrast check in both (a test reads the page's own colours).
+
 ![What you're getting better at](docs/design/serve-demo-progress.png)
 
 ![The review page in demo mode](docs/design/serve-demo-light.png)

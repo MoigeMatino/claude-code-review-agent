@@ -105,6 +105,7 @@ async function init() {
   $("next").addEventListener("click", () => answer("got"));
   $("later").addEventListener("click", () => answer("later"));
   $("nope").addEventListener("click", () => answer("nope"));
+  document.addEventListener("keydown", walkKeys);
   for (const b of document.querySelectorAll(".copy-md")) b.addEventListener("click", () => copyChecklist(b));
   for (const b of document.querySelectorAll(".save-md")) b.addEventListener("click", downloadChecklist);
   if (location.pathname === "/progress") {
@@ -352,7 +353,7 @@ function open(i) {
   }
   shown.step = 0;
   showCode(f);
-  $("next").textContent = i === review.notes.length - 1 ? "Got it, finish" : "Got it, next";
+  $("next").querySelector(".label").textContent = i === review.notes.length - 1 ? "Got it, finish" : "Got it, next";
   drawSteps();
   view("walk", "note-title");
 }
@@ -435,6 +436,19 @@ function answer(kind) {
   const next = review.current + 1;
   if (next < review.notes.length) open(next);
   else finish();
+}
+
+// Single keys in the walk-through: G got it, L later, N not a problem here, Esc back to the
+// overview. Never while typing, never with a modifier (those belong to the browser).
+const KEYS = { g: "next", l: "later", n: "nope", escape: "back" };
+
+function walkKeys(event) {
+  if ($("walk").hidden || event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
+  if (event.target.closest("input, select, textarea, [contenteditable]")) return;
+  const id = KEYS[event.key.toLowerCase()];
+  if (!id) return;
+  event.preventDefault();
+  $(id).click();
 }
 
 // Saving never holds you up: the walk-through moves on, and a failure is only logged.

@@ -9,7 +9,7 @@
 <script src="/static/app.js" defer></script>
 </head>
 <body>
-<a class="skip" href="#main">Skip to the review</a>
+<a class="skip" href="#main">Skip to the main content</a>
 
 <header class="top">
   <a class="brand" href="/">second <b>look</b></a>
@@ -192,11 +192,11 @@
 <!-- The walk-through's buttons stay at the bottom of the window. -->
 <div id="walk-bar" class="walk-bar" hidden>
   <div class="in">
-    <button type="button" id="back" class="plain">← Overview</button>
+    <button type="button" id="back" class="plain" aria-keyshortcuts="Escape">← Overview <kbd aria-hidden="true">Esc</kbd></button>
     <span class="sp"></span>
-    <button type="button" id="nope" class="plain link">Not a problem here</button>
-    <button type="button" id="later" class="btn ghost">Later</button>
-    <button type="button" id="next" class="btn">Got it, next</button>
+    <button type="button" id="nope" class="plain link" aria-keyshortcuts="N"><span class="label">Not a problem here</span> <kbd aria-hidden="true">N</kbd></button>
+    <button type="button" id="later" class="btn ghost" aria-keyshortcuts="L"><span class="label">Later</span> <kbd aria-hidden="true">L</kbd></button>
+    <button type="button" id="next" class="btn" aria-keyshortcuts="G"><span class="label">Got it, next</span> <kbd aria-hidden="true">G</kbd></button>
   </div>
 </div>
 </body>
