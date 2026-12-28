@@ -108,5 +108,5 @@ underneath stayed the same. Going back to the person and the moment (build log
 
 The code around the line and "The idea behind it" came next (#17, build log 09), then "Try this
 instead" as code (#36, build log 10) and reviewing a branch's changes rather than a folder (#37,
-build log 11), then saving your answers (#18, build log 12). Planned to complete it: "You're getting better at" (#32); "Copy for your PR
+build log 11), then saving your answers (#18, build log 12) and "What you're getting better at" (#32, build log 13). Planned to complete it: "Copy for your PR
 description" (#19).

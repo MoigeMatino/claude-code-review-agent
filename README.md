@@ -80,6 +80,12 @@ Finished reviews and your answers are saved in a SQLite file on this computer. `
 (or `make db` for real reviews) opens it at a SQL prompt; [docs/data.md](docs/data.md) has the
 tables and questions to ask them. `--no-save` saves nothing.
 
+After five reviews of your branches, the start page says what you're getting better at: kinds of
+problem that came up before and haven't since. No scores. `make demo-history` writes a made-up
+history into the demo's file so you can see it.
+
+![What you're getting better at](docs/design/serve-demo-progress.png)
+
 ![The review page in demo mode](docs/design/serve-demo-light.png)
 
 ## The benchmark
@@ -121,6 +127,8 @@ any live run. Results are reported as they come out.
 | `review_agent/freeze.py` | Fingerprints of the frozen benchmark |
 | `review_agent/web/` | `make serve`: the review page and its server |
 | `review_agent/demo.py` | `make demo`: the scripted Claude behind demo mode |
+| `review_agent/progress.py` | What you're getting better at, from the saved branch reviews |
+| `review_agent/sample_history.py` | A made-up history for the demo (`make demo-history`) |
 | `review_agent/store.py` | Saved reviews and answers: one SQLite file on this computer |
 | `review_agent/changes.py` | What a branch changes, from read-only git that can't run the repository's programs |
 | `review_agent/lessons.py` | "The idea behind it": one short lesson per kind of problem |
