@@ -33,3 +33,4 @@ In between: the plan, what was done, how it works, how it was checked, and what 
 | 14 | [Your recent reviews, and the review as a checklist](14-history-and-checklist.md) | #19 | Reopen saved reviews; copy any as a Markdown checklist; a stopped review says so everywhere |
 | 15 | [How much should you trust me?](15-how-far-to-trust.md) | #21 | The benchmark in plain words, from its report files exactly; "not measured yet" until a run exists |
 | 16 | [The name: second look](16-second-look.md) | #46 | The product is called "second look"; commands, package and repo keep their names |
+| 17 | [Keyboard, both themes, phones](17-keyboard-themes-phone.md) | #22 | G, L, N and Esc in the walk-through; every text colour tested at 4.5:1 in both themes |
