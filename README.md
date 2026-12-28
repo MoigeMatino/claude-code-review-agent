@@ -6,10 +6,11 @@ which is still the repository's name and the commands' (`review-agent`, `make de
 An AI agent that reviews a codebase the way a careful senior engineer reviews a pull request,
 and returns findings in a fixed shape: file, line, severity, what goes wrong, and a fix.
 
-> **Status, 24 December 2026: being rebuilt in Python.** The agent and its tests are in place
-> (milestone 1). It hasn't reviewed real code against the live model yet: that waits on API
-> billing, and so do its numbers. Next is the benchmark that will measure it: small codebases with
-> bugs planted on purpose, scored for what it catches and what it gets wrong.
+> **Status, 28 December 2026: built and tested; not yet measured.** The agent, the benchmark that
+> will measure it (15 bugs planted on purpose, scored by rules fixed in advance) and the review
+> page are done, with 311 tests against a fake Claude. It hasn't reviewed code with the live model
+> yet: that waits on API billing, and so do its numbers. Until then the page says "not measured
+> yet" rather than show a number it doesn't have.
 > [Explainer](docs/explainer.md) · [Who it's for](docs/product.md) · [Plan](docs/plan.md) · [Build log](docs/build-log/) ·
 > [Decisions](DECISIONS.md)
 
@@ -66,6 +67,11 @@ brings its own Claude Code engine. The default model is Claude Sonnet 5.6; the b
 show whether Opus earns its higher price.
 
 ## Try it online
+
+[![A one-minute walk through second look's public demo](docs/demo/second-look-demo.jpg)](docs/demo/second-look-demo.mp4)
+
+*One minute, recorded from the public demo: a scripted Claude, as the badge says. Click to play.
+Re-record it with `make video` (build log 20).*
 
 The demo is hosted: a scripted Claude reviewing a sample codebase. Its answers were recorded from
 the real server (`make recording`) and the page replays them, so there's no server behind it: it
