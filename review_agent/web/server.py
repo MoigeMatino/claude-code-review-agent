@@ -14,9 +14,10 @@ Safety, because this server can start reviews that cost money and read local fol
 - it shows code only from files a finished review cited, inside the reviewed folder, under the
   same rules as the agent's own guard. Browsers don't let another site read these answers.
 
-With --public (the hosted demo, #50) it listens on the network, but only as the demo: a
-scripted Claude, no API key, and every review is of the sample codebase whatever path is sent.
-No git runs, nothing a visitor does is saved, and only a few reviews run at once.
+`create_app(public=True)` is the demo as the public sees it (#50): every review is of the sample
+codebase whatever path is sent, no git runs and nothing is saved. It never listens on the
+network: `review_agent/web/record.py` records its answers, and the hosted page replays them in
+the browser, with no server at all.
 """
 
 from __future__ import annotations
@@ -25,15 +26,12 @@ import argparse
 import asyncio
 import itertools
 import json
-import os
 import sqlite3
 import sys
-import tempfile
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal
-from urllib.parse import urlsplit
 
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, PlainTextResponse, StreamingResponse
@@ -51,7 +49,6 @@ from ..freeze import BENCH
 from ..guard import check_tool_call
 from ..lessons import LESSONS
 from ..progress import progress
-from ..sample_history import write as write_sample_history
 from ..store import ANSWERS, Store, StoreError, default_path, now
 from ..trust import trust
 
@@ -63,8 +60,6 @@ LOCAL_HOSTS = ["127.0.0.1", "localhost"]
 MAX_AROUND = 200  # lines either side of the cited line
 MAX_FILE_BYTES = 1_000_000
 SAMPLE = BENCH / "codebases" / "invoicing"  # the one folder the public demo reviews
-MAX_RUNNING = 10  # public demo: reviews running at once
-MAX_JOBS = 200  # public demo: reviews kept in memory; the oldest finished ones are forgotten
 
 
 class ReviewRequest(BaseModel):
@@ -122,22 +117,23 @@ def create_app(
     store: Store | None = None,
     reports: Path = REPORTS,
     public: bool = False,
-    public_hosts: Sequence[str] = (),
+    demo_delay: float = 0.9,
 ) -> FastAPI:
     """The app. `review_fn` is injected so tests (and demo mode) never call Claude.
 
     With no `store`, nothing is saved. `public` is the hosted demo: always demo mode, always the
-    sample codebase, and the store (the made-up history) is only read.
+    sample codebase, and the store (the made-up history) is only read. `demo_delay` is the
+    scripted Claude's pause per step.
     """
     demo = demo or public
     app = FastAPI(title="second look", docs_url=None, redoc_url=None, openapi_url=None)
-    app.add_middleware(TrustedHostMiddleware, allowed_hosts=[*LOCAL_HOSTS, *public_hosts])
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=LOCAL_HOSTS)
     jobs: dict[int, Job] = {}
     ids = itertools.count(1)
     tasks: set[asyncio.Task] = set()  # keep a reference so running reviews aren't collected
 
     if demo:
-        demo_query = make_demo_query()
+        demo_query = make_demo_query(demo_delay)
 
         async def run_review(path, **kw):
             return await review_fn(path, query_fn=demo_query, model=DEMO_MODEL, **kw)
@@ -177,10 +173,6 @@ def create_app(
     async def page() -> FileResponse:
         return FileResponse(STATIC / "index.html")
 
-    @app.get("/health")
-    async def health() -> dict:
-        return {"ok": True}
-
     @app.get("/api/config")
     async def config() -> dict:
         return {
@@ -201,14 +193,8 @@ def create_app(
     async def start(body: ReviewRequest) -> dict:
         if not MIN_CAP <= body.cap_usd <= MAX_CAP:
             raise HTTPException(400, f"The cap must be between ${MIN_CAP:.2f} and ${MAX_CAP:.2f}.")
-        if public:
-            # Never a visitor's path: the sample, the whole folder, no git.
-            if sum(1 for j in jobs.values() if j.result is None) >= MAX_RUNNING:
-                raise HTTPException(
-                    503, "A lot of people are trying it right now. Try again in a minute."
-                )
+        if public:  # never a visitor's path: the sample, the whole folder, no git
             folder, scope = SAMPLE, "folder"
-            forget_old(jobs)
         else:
             folder, scope = Path(body.path).expanduser(), body.scope
         if not folder.is_dir():
@@ -359,15 +345,6 @@ def create_app(
     return app
 
 
-def forget_old(jobs: dict[int, Job]) -> None:
-    """Keep at most MAX_JOBS reviews in memory, forgetting the oldest finished ones."""
-    for job_id in sorted(jobs):
-        if len(jobs) < MAX_JOBS:
-            return
-        if jobs[job_id].result is not None:
-            del jobs[job_id]
-
-
 def excerpt(root: Path, file: str, line: int, around: int = 3, span: int = 1) -> dict:
     """Lines `line` to `line + span - 1` of `file`, with `around` lines either side.
 
@@ -414,10 +391,8 @@ def check_same_origin(request: Request) -> None:
     """Refuse anything a web page on another site could send: forms and foreign origins."""
     if request.headers.get("content-type", "").split(";")[0].strip() != "application/json":
         raise HTTPException(415, "Send JSON.")
-    # Host names only: behind the hosted demo's HTTPS proxy the server itself sees plain http,
-    # and trusting forwarded headers to say otherwise would let a client make them up.
     origin = request.headers.get("origin")
-    if origin and urlsplit(origin).netloc != request.headers.get("host"):
+    if origin and origin != f"{request.url.scheme}://{request.headers.get('host')}":
         raise HTTPException(403, "Reviews can only be started from this page.")
 
 
@@ -437,14 +412,7 @@ def main(argv: Sequence[str] | None = None, run_server=None) -> int:
     parser.add_argument(
         "--reports", type=Path, default=REPORTS, help="where the benchmark reports are"
     )
-    parser.add_argument(
-        "--public",
-        action="store_true",
-        help="the hosted demo: listens on the network, sample codebase only, saves nothing",
-    )
     args = parser.parse_args(argv)
-    if args.public:
-        return serve_public(args, run_server)
     store = None
     if not args.no_save:
         try:
@@ -466,24 +434,4 @@ def main(argv: Sequence[str] | None = None, run_server=None) -> int:
 
         run_server = uvicorn.run
     run_server(app, host=HOST, port=args.port, log_level="warning")
-    return 0
-
-
-def serve_public(args, run_server=None) -> int:
-    """The hosted demo (#50). Render sets PORT and RENDER_EXTERNAL_HOSTNAME; no API key exists."""
-    port = int(os.environ.get("PORT", args.port))
-    hosts = [h for h in os.environ.get("SECOND_LOOK_HOSTS", "").split(",") if h.strip()]
-    if os.environ.get("RENDER_EXTERNAL_HOSTNAME"):
-        hosts.append(os.environ["RENDER_EXTERNAL_HOSTNAME"])
-    # The made-up history, in a throwaway file, so "Your progress" has something to show.
-    store = Store(Path(tempfile.mkdtemp(prefix="second-look-")) / "demo.db")
-    write_sample_history(store)
-    app = create_app(public=True, store=store, reports=args.reports, public_hosts=hosts)
-    print(f"Public demo on port {port} for {', '.join([*LOCAL_HOSTS, *hosts])}.")
-    if run_server is None:
-        import uvicorn
-
-        run_server = uvicorn.run
-    # No proxy headers: nothing here needs the client's address or scheme (see check_same_origin).
-    run_server(app, host="0.0.0.0", port=port, log_level="warning", proxy_headers=False)
     return 0

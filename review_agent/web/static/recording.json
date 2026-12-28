@@ -1,0 +1,1706 @@
+{
+ "recorded_at": "2026-12-28T09:00:00+00:00",
+ "config": {
+  "demo": true,
+  "public": true,
+  "model": "demo (no Claude, no cost)",
+  "default_cap_usd": 0.5,
+  "min_cap_usd": 0.05,
+  "max_cap_usd": 5.0,
+  "suggested_path": "bench/codebases/invoicing",
+  "lessons": {
+   "security": {
+    "title": "Never trust what comes from outside",
+    "text": "Anything a user, a file or another system sends you can be shaped by someone who means harm. Treat it as data, never as part of a command: hand it to the database as a parameter, escape it before it goes into a page, and check it before you act on it.",
+    "link": "https://owasp.org/www-project-top-ten/",
+    "link_label": "The OWASP Top 10: the most common web security risks"
+   },
+   "correctness": {
+    "title": "Check the edges",
+    "text": "Most logic bugs hide at the edges: the first and last item, an empty list, a date that is exactly today, a comparison the wrong way round. Write a test for each edge before you trust the middle.",
+    "link": "https://en.wikipedia.org/wiki/Boundary-value_analysis",
+    "link_label": "Boundary-value analysis: testing at the edges"
+   },
+   "reliability": {
+    "title": "Plan for things going wrong",
+    "text": "Networks drop, files go missing, and two requests arrive at once. Reliable code says what happens then: it handles the errors it expects, cleans up after itself, and never fails silently.",
+    "link": "https://docs.python.org/3/tutorial/errors.html",
+    "link_label": "Errors and exceptions, in the Python tutorial"
+   },
+   "performance": {
+    "title": "Count the trips",
+    "text": "Slow code is usually doing one expensive thing many times: a database query inside a loop, the same file read again and again. Ask how often a line runs when the data is a hundred times bigger.",
+    "link": "https://docs.djangoproject.com/en/stable/topics/db/optimization/",
+    "link_label": "Database access optimisation, in the Django docs"
+   },
+   "maintainability": {
+    "title": "Write for the next reader",
+    "text": "The next person to change this code might be you in six months. Clear names, small pieces and one way of doing each thing make it safe to change without breaking something else.",
+    "link": "https://refactoring.com/catalog/",
+    "link_label": "The refactoring catalogue: small, safe ways to improve code"
+   }
+  },
+  "groups": [
+   {
+    "key": "fix",
+    "title": "Before your pull request",
+    "note": "These would hurt someone using your app.",
+    "severities": [
+     "critical",
+     "high"
+    ]
+   },
+   {
+    "key": "worth",
+    "title": "Worth fixing",
+    "note": "Not urgent, but they'll bite later.",
+    "severities": [
+     "medium"
+    ]
+   },
+   {
+    "key": "later",
+    "title": "When you have time",
+    "note": "Small things.",
+    "severities": [
+     "low"
+    ]
+   }
+  ]
+ },
+ "history": [
+  {
+   "saved_id": 7,
+   "path": "/sample/shop",
+   "branch": {
+    "branch": "gift-cards",
+    "base": "main",
+    "count": 3
+   },
+   "status": "ok",
+   "findings": 1,
+   "cost_usd": 0.0,
+   "cap_usd": null,
+   "started_at": "2026-12-26T09:00:00+00:00"
+  },
+  {
+   "saved_id": 6,
+   "path": "/sample/shop",
+   "branch": {
+    "branch": "reports",
+    "base": "main",
+    "count": 2
+   },
+   "status": "ok",
+   "findings": 1,
+   "cost_usd": 0.0,
+   "cap_usd": null,
+   "started_at": "2026-12-22T09:00:00+00:00"
+  },
+  {
+   "saved_id": 5,
+   "path": "/sample/shop",
+   "branch": {
+    "branch": "returns",
+    "base": "main",
+    "count": 4
+   },
+   "status": "ok",
+   "findings": 2,
+   "cost_usd": 0.0,
+   "cap_usd": null,
+   "started_at": "2026-12-16T09:00:00+00:00"
+  },
+  {
+   "saved_id": 4,
+   "path": "/sample/shop",
+   "branch": {
+    "branch": "stock-sync",
+    "base": "main",
+    "count": 3
+   },
+   "status": "ok",
+   "findings": 2,
+   "cost_usd": 0.0,
+   "cap_usd": null,
+   "started_at": "2026-12-10T09:00:00+00:00"
+  },
+  {
+   "saved_id": 3,
+   "path": "/sample/shop",
+   "branch": {
+    "branch": "discounts",
+    "base": "main",
+    "count": 5
+   },
+   "status": "ok",
+   "findings": 3,
+   "cost_usd": 0.0,
+   "cap_usd": null,
+   "started_at": "2026-12-04T09:00:00+00:00"
+  },
+  {
+   "saved_id": 2,
+   "path": "/sample/shop",
+   "branch": {
+    "branch": "order-emails",
+    "base": "main",
+    "count": 3
+   },
+   "status": "ok",
+   "findings": 2,
+   "cost_usd": 0.0,
+   "cap_usd": null,
+   "started_at": "2026-11-28T09:00:00+00:00"
+  },
+  {
+   "saved_id": 1,
+   "path": "/sample/shop",
+   "branch": {
+    "branch": "search-page",
+    "base": "main",
+    "count": 4
+   },
+   "status": "ok",
+   "findings": 2,
+   "cost_usd": 0.0,
+   "cap_usd": null,
+   "started_at": "2026-11-23T09:00:00+00:00"
+  }
+ ],
+ "progress": {
+  "enough": true,
+  "reviews": 7,
+  "recent": 3,
+  "better": [
+   {
+    "category": "security",
+    "earlier": 3,
+    "earlier_of": 4
+   }
+  ],
+  "again": [
+   {
+    "category": "correctness",
+    "recent": 2,
+    "recent_of": 3
+   }
+  ]
+ },
+ "trust": {
+  "measured": false,
+  "benchmark": {
+   "bugs": 15,
+   "codebases": [
+    "filesync",
+    "invoicing",
+    "metrics"
+   ],
+   "clean": [
+    "ratelimit"
+   ]
+  },
+  "models": [],
+  "unreadable": []
+ },
+ "saved": {
+  "7": {
+   "job": {
+    "id": 2,
+    "path": "/sample/shop",
+    "cap_usd": 0.5,
+    "status": "ok",
+    "findings": 1,
+    "cost_usd": 0.0,
+    "branch": {
+     "branch": "gift-cards",
+     "base": "main",
+     "count": 3
+    },
+    "saved_id": 7,
+    "started_at": "2026-12-26T09:00:00+00:00"
+   },
+   "result": {
+    "status": "ok",
+    "summary": "Sample review of gift-cards.",
+    "strengths": [],
+    "findings": [
+     {
+      "title": "A card worth exactly the total isn't enough",
+      "severity": "medium",
+      "category": "correctness",
+      "file": "shop/gift.py",
+      "line": 19,
+      "impact": "(sample)",
+      "explanation": "(sample)",
+      "suggestion": "(sample)",
+      "confidence": "high",
+      "fix_code": "",
+      "fix_lines": 0
+     }
+    ],
+    "model": "sample history (made up)",
+    "cost_usd": 0.0,
+    "turns": 0,
+    "duration_ms": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "refused_calls": [],
+    "error": ""
+   },
+   "answers": {
+    "0": "got"
+   }
+  },
+  "6": {
+   "job": {
+    "id": 3,
+    "path": "/sample/shop",
+    "cap_usd": 0.5,
+    "status": "ok",
+    "findings": 1,
+    "cost_usd": 0.0,
+    "branch": {
+     "branch": "reports",
+     "base": "main",
+     "count": 2
+    },
+    "saved_id": 6,
+    "started_at": "2026-12-22T09:00:00+00:00"
+   },
+   "result": {
+    "status": "ok",
+    "summary": "Sample review of reports.",
+    "strengths": [],
+    "findings": [
+     {
+      "title": "The monthly report reads every order",
+      "severity": "medium",
+      "category": "performance",
+      "file": "shop/reports.py",
+      "line": 45,
+      "impact": "(sample)",
+      "explanation": "(sample)",
+      "suggestion": "(sample)",
+      "confidence": "high",
+      "fix_code": "",
+      "fix_lines": 0
+     }
+    ],
+    "model": "sample history (made up)",
+    "cost_usd": 0.0,
+    "turns": 0,
+    "duration_ms": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "refused_calls": [],
+    "error": ""
+   },
+   "answers": {
+    "0": "got"
+   }
+  },
+  "5": {
+   "job": {
+    "id": 4,
+    "path": "/sample/shop",
+    "cap_usd": 0.5,
+    "status": "ok",
+    "findings": 2,
+    "cost_usd": 0.0,
+    "branch": {
+     "branch": "returns",
+     "base": "main",
+     "count": 4
+    },
+    "saved_id": 5,
+    "started_at": "2026-12-16T09:00:00+00:00"
+   },
+   "result": {
+    "status": "ok",
+    "summary": "Sample review of returns.",
+    "strengths": [],
+    "findings": [
+     {
+      "title": "Returns on the last allowed day are refused",
+      "severity": "high",
+      "category": "correctness",
+      "file": "shop/returns.py",
+      "line": 27,
+      "impact": "(sample)",
+      "explanation": "(sample)",
+      "suggestion": "(sample)",
+      "confidence": "high",
+      "fix_code": "",
+      "fix_lines": 0
+     },
+     {
+      "title": "A 90-line function",
+      "severity": "low",
+      "category": "maintainability",
+      "file": "shop/returns.py",
+      "line": 3,
+      "impact": "(sample)",
+      "explanation": "(sample)",
+      "suggestion": "(sample)",
+      "confidence": "high",
+      "fix_code": "",
+      "fix_lines": 0
+     }
+    ],
+    "model": "sample history (made up)",
+    "cost_usd": 0.0,
+    "turns": 0,
+    "duration_ms": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "refused_calls": [],
+    "error": ""
+   },
+   "answers": {
+    "0": "got",
+    "1": "got"
+   }
+  },
+  "4": {
+   "job": {
+    "id": 5,
+    "path": "/sample/shop",
+    "cap_usd": 0.5,
+    "status": "ok",
+    "findings": 2,
+    "cost_usd": 0.0,
+    "branch": {
+     "branch": "stock-sync",
+     "base": "main",
+     "count": 3
+    },
+    "saved_id": 4,
+    "started_at": "2026-12-10T09:00:00+00:00"
+   },
+   "result": {
+    "status": "ok",
+    "summary": "Sample review of stock-sync.",
+    "strengths": [],
+    "findings": [
+     {
+      "title": "Stock of exactly zero counts as in stock",
+      "severity": "medium",
+      "category": "correctness",
+      "file": "shop/stock.py",
+      "line": 30,
+      "impact": "(sample)",
+      "explanation": "(sample)",
+      "suggestion": "(sample)",
+      "confidence": "high",
+      "fix_code": "",
+      "fix_lines": 0
+     },
+     {
+      "title": "The sync stops if the supplier is down",
+      "severity": "medium",
+      "category": "reliability",
+      "file": "shop/sync.py",
+      "line": 14,
+      "impact": "(sample)",
+      "explanation": "(sample)",
+      "suggestion": "(sample)",
+      "confidence": "high",
+      "fix_code": "",
+      "fix_lines": 0
+     }
+    ],
+    "model": "sample history (made up)",
+    "cost_usd": 0.0,
+    "turns": 0,
+    "duration_ms": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "refused_calls": [],
+    "error": ""
+   },
+   "answers": {
+    "0": "got",
+    "1": "nope"
+   }
+  },
+  "3": {
+   "job": {
+    "id": 6,
+    "path": "/sample/shop",
+    "cap_usd": 0.5,
+    "status": "ok",
+    "findings": 3,
+    "cost_usd": 0.0,
+    "branch": {
+     "branch": "discounts",
+     "base": "main",
+     "count": 5
+    },
+    "saved_id": 3,
+    "started_at": "2026-12-04T09:00:00+00:00"
+   },
+   "result": {
+    "status": "ok",
+    "summary": "Sample review of discounts.",
+    "strengths": [],
+    "findings": [
+     {
+      "title": "Anyone can set any discount through the API",
+      "severity": "high",
+      "category": "security",
+      "file": "shop/api.py",
+      "line": 61,
+      "impact": "(sample)",
+      "explanation": "(sample)",
+      "suggestion": "(sample)",
+      "confidence": "high",
+      "fix_code": "",
+      "fix_lines": 0
+     },
+     {
+      "title": "A coupon is valid one day too long",
+      "severity": "high",
+      "category": "correctness",
+      "file": "shop/discount.py",
+      "line": 12,
+      "impact": "(sample)",
+      "explanation": "(sample)",
+      "suggestion": "(sample)",
+      "confidence": "high",
+      "fix_code": "",
+      "fix_lines": 0
+     },
+     {
+      "title": "One query per order line",
+      "severity": "medium",
+      "category": "performance",
+      "file": "shop/orders.py",
+      "line": 88,
+      "impact": "(sample)",
+      "explanation": "(sample)",
+      "suggestion": "(sample)",
+      "confidence": "high",
+      "fix_code": "",
+      "fix_lines": 0
+     }
+    ],
+    "model": "sample history (made up)",
+    "cost_usd": 0.0,
+    "turns": 0,
+    "duration_ms": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "refused_calls": [],
+    "error": ""
+   },
+   "answers": {
+    "0": "got",
+    "1": "got",
+    "2": "got"
+   }
+  },
+  "2": {
+   "job": {
+    "id": 7,
+    "path": "/sample/shop",
+    "cap_usd": 0.5,
+    "status": "ok",
+    "findings": 2,
+    "cost_usd": 0.0,
+    "branch": {
+     "branch": "order-emails",
+     "base": "main",
+     "count": 3
+    },
+    "saved_id": 2,
+    "started_at": "2026-11-28T09:00:00+00:00"
+   },
+   "result": {
+    "status": "ok",
+    "summary": "Sample review of order-emails.",
+    "strengths": [],
+    "findings": [
+     {
+      "title": "Customer names go into the email unescaped",
+      "severity": "high",
+      "category": "security",
+      "file": "shop/email.py",
+      "line": 22,
+      "impact": "(sample)",
+      "explanation": "(sample)",
+      "suggestion": "(sample)",
+      "confidence": "high",
+      "fix_code": "",
+      "fix_lines": 0
+     },
+     {
+      "title": "Three copies of the same template",
+      "severity": "low",
+      "category": "maintainability",
+      "file": "shop/email.py",
+      "line": 5,
+      "impact": "(sample)",
+      "explanation": "(sample)",
+      "suggestion": "(sample)",
+      "confidence": "high",
+      "fix_code": "",
+      "fix_lines": 0
+     }
+    ],
+    "model": "sample history (made up)",
+    "cost_usd": 0.0,
+    "turns": 0,
+    "duration_ms": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "refused_calls": [],
+    "error": ""
+   },
+   "answers": {
+    "0": "got",
+    "1": "got"
+   }
+  },
+  "1": {
+   "job": {
+    "id": 8,
+    "path": "/sample/shop",
+    "cap_usd": 0.5,
+    "status": "ok",
+    "findings": 2,
+    "cost_usd": 0.0,
+    "branch": {
+     "branch": "search-page",
+     "base": "main",
+     "count": 4
+    },
+    "saved_id": 1,
+    "started_at": "2026-11-23T09:00:00+00:00"
+   },
+   "result": {
+    "status": "ok",
+    "summary": "Sample review of search-page.",
+    "strengths": [],
+    "findings": [
+     {
+      "title": "Search text is pasted into the SQL",
+      "severity": "critical",
+      "category": "security",
+      "file": "shop/search.py",
+      "line": 18,
+      "impact": "(sample)",
+      "explanation": "(sample)",
+      "suggestion": "(sample)",
+      "confidence": "high",
+      "fix_code": "",
+      "fix_lines": 0
+     },
+     {
+      "title": "An empty cart shows a total of None",
+      "severity": "medium",
+      "category": "correctness",
+      "file": "shop/cart.py",
+      "line": 40,
+      "impact": "(sample)",
+      "explanation": "(sample)",
+      "suggestion": "(sample)",
+      "confidence": "high",
+      "fix_code": "",
+      "fix_lines": 0
+     }
+    ],
+    "model": "sample history (made up)",
+    "cost_usd": 0.0,
+    "turns": 0,
+    "duration_ms": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "refused_calls": [],
+    "error": ""
+   },
+   "answers": {
+    "0": "got",
+    "1": "got"
+   }
+  }
+ },
+ "checklists": {
+  "review": "## Review of `invoicing`\n\ndemo (no Claude, no cost) · 0 s · $0.00 of a $0.50 cap · 2026-12-28\n\nWell organised, with careful money handling. Two things to fix before the pull request: the customer search can be tricked into showing every customer, and coupons work the wrong way round. One more is worth fixing when you can.\n\n### Before your pull request\n\n- [ ] **The customer search can be tricked into showing every customer** (`invoicing/store.py:50`)\n  Anyone who can type in the search box could list every customer's name and email.\n  Fix: Let the database fill in the value: WHERE name LIKE ? with (f\"%{name}%\",) as the parameters.\n  ```\n              \"SELECT id, name, email FROM customers WHERE name LIKE ? \"\n              \"ORDER BY name\",\n              (f\"%{name}%\",),\n  ```\n- [ ] **Valid coupons give no discount, and expired ones do** (`invoicing/service.py:22`)\n  A customer with a valid coupon pays full price, and an old coupon still works.\n  Fix: Apply the discount when today <= coupon.expires_on.\n  ```\n      if today <= coupon.expires_on:\n  ```\n\n### Worth fixing\n\n- [ ] **Listing invoices slows down as you grow** (`invoicing/store.py:89`)\n  With 10,000 invoices, this page makes 10,001 database queries.\n  Fix: Fetch invoices and customers together, in one query with a JOIN.\n\n### What was done well\n\n- Money is kept in whole cents (invoicing/models.py), so totals never drift from rounding.\n- New invoices are checked first (invoicing/service.py): no empty invoices, no unknown customers, no negative prices.\n",
+  "7": "## Review of `gift-cards` → `main`\n\nsample history (made up) · 0 s · $0.00 of a $0.50 cap · 2026-12-26\n\nSample review of gift-cards.\n\n### Worth fixing\n\n- [ ] **A card worth exactly the total isn't enough** (`shop/gift.py:19`)\n  (sample)\n  Fix: (sample)\n",
+  "6": "## Review of `reports` → `main`\n\nsample history (made up) · 0 s · $0.00 of a $0.50 cap · 2026-12-22\n\nSample review of reports.\n\n### Worth fixing\n\n- [ ] **The monthly report reads every order** (`shop/reports.py:45`)\n  (sample)\n  Fix: (sample)\n",
+  "5": "## Review of `returns` → `main`\n\nsample history (made up) · 0 s · $0.00 of a $0.50 cap · 2026-12-16\n\nSample review of returns.\n\n### Before your pull request\n\n- [ ] **Returns on the last allowed day are refused** (`shop/returns.py:27`)\n  (sample)\n  Fix: (sample)\n\n### When you have time\n\n- [ ] **A 90-line function** (`shop/returns.py:3`)\n  (sample)\n  Fix: (sample)\n",
+  "4": "## Review of `stock-sync` → `main`\n\nsample history (made up) · 0 s · $0.00 of a $0.50 cap · 2026-12-10\n\nSample review of stock-sync.\n\n### Worth fixing\n\n- [ ] **Stock of exactly zero counts as in stock** (`shop/stock.py:30`)\n  (sample)\n  Fix: (sample)\n\n### Set aside as not a problem\n\n- The sync stops if the supplier is down (`shop/sync.py:14`)\n",
+  "3": "## Review of `discounts` → `main`\n\nsample history (made up) · 0 s · $0.00 of a $0.50 cap · 2026-12-04\n\nSample review of discounts.\n\n### Before your pull request\n\n- [ ] **Anyone can set any discount through the API** (`shop/api.py:61`)\n  (sample)\n  Fix: (sample)\n- [ ] **A coupon is valid one day too long** (`shop/discount.py:12`)\n  (sample)\n  Fix: (sample)\n\n### Worth fixing\n\n- [ ] **One query per order line** (`shop/orders.py:88`)\n  (sample)\n  Fix: (sample)\n",
+  "2": "## Review of `order-emails` → `main`\n\nsample history (made up) · 0 s · $0.00 of a $0.50 cap · 2026-11-28\n\nSample review of order-emails.\n\n### Before your pull request\n\n- [ ] **Customer names go into the email unescaped** (`shop/email.py:22`)\n  (sample)\n  Fix: (sample)\n\n### When you have time\n\n- [ ] **Three copies of the same template** (`shop/email.py:5`)\n  (sample)\n  Fix: (sample)\n",
+  "1": "## Review of `search-page` → `main`\n\nsample history (made up) · 0 s · $0.00 of a $0.50 cap · 2026-11-23\n\nSample review of search-page.\n\n### Before your pull request\n\n- [ ] **Search text is pasted into the SQL** (`shop/search.py:18`)\n  (sample)\n  Fix: (sample)\n\n### Worth fixing\n\n- [ ] **An empty cart shows a total of None** (`shop/cart.py:40`)\n  (sample)\n  Fix: (sample)\n"
+ },
+ "code": {
+  "review": {
+   "invoicing/store.py|50|3|1": {
+    "status": 200,
+    "body": {
+     "file": "invoicing/store.py",
+     "line": 50,
+     "span": 1,
+     "start": 47,
+     "end": 53,
+     "total": 92,
+     "lines": [
+      "",
+      "    def search_customers(self, name: str) -> list[Customer]:",
+      "        rows = self.db.execute(",
+      "            f\"SELECT id, name, email FROM customers WHERE name LIKE '%{name}%' ORDER BY name\"",
+      "        ).fetchall()",
+      "        return [Customer(*row) for row in rows]",
+      ""
+     ]
+    }
+   },
+   "invoicing/store.py|50|12|1": {
+    "status": 200,
+    "body": {
+     "file": "invoicing/store.py",
+     "line": 50,
+     "span": 1,
+     "start": 38,
+     "end": 62,
+     "total": 92,
+     "lines": [
+      "        )",
+      "        self.db.commit()",
+      "        return Customer(cur.lastrowid, name, email)",
+      "",
+      "    def get_customer(self, customer_id: int) -> Customer | None:",
+      "        row = self.db.execute(",
+      "            \"SELECT id, name, email FROM customers WHERE id = ?\", (customer_id,)",
+      "        ).fetchone()",
+      "        return Customer(*row) if row else None",
+      "",
+      "    def search_customers(self, name: str) -> list[Customer]:",
+      "        rows = self.db.execute(",
+      "            f\"SELECT id, name, email FROM customers WHERE name LIKE '%{name}%' ORDER BY name\"",
+      "        ).fetchall()",
+      "        return [Customer(*row) for row in rows]",
+      "",
+      "    def save_invoice(self, invoice: Invoice) -> Invoice:",
+      "        cur = self.db.execute(",
+      "            \"INSERT INTO invoices (customer_id, issued_on, discount_cents) VALUES (?, ?, ?)\",",
+      "            (invoice.customer_id, invoice.issued_on.isoformat(), invoice.discount_cents),",
+      "        )",
+      "        invoice.id = cur.lastrowid",
+      "        self.db.executemany(",
+      "            \"INSERT INTO line_items (invoice_id, description, quantity, unit_price_cents) \"",
+      "            \"VALUES (?, ?, ?, ?)\","
+     ]
+    }
+   },
+   "invoicing/store.py|50|40|1": {
+    "status": 200,
+    "body": {
+     "file": "invoicing/store.py",
+     "line": 50,
+     "span": 1,
+     "start": 10,
+     "end": 90,
+     "total": 92,
+     "lines": [
+      "    id INTEGER PRIMARY KEY,",
+      "    name TEXT NOT NULL,",
+      "    email TEXT NOT NULL UNIQUE",
+      ");",
+      "CREATE TABLE IF NOT EXISTS invoices (",
+      "    id INTEGER PRIMARY KEY,",
+      "    customer_id INTEGER NOT NULL REFERENCES customers(id),",
+      "    issued_on TEXT NOT NULL,",
+      "    discount_cents INTEGER NOT NULL DEFAULT 0",
+      ");",
+      "CREATE TABLE IF NOT EXISTS line_items (",
+      "    id INTEGER PRIMARY KEY,",
+      "    invoice_id INTEGER NOT NULL REFERENCES invoices(id),",
+      "    description TEXT NOT NULL,",
+      "    quantity INTEGER NOT NULL,",
+      "    unit_price_cents INTEGER NOT NULL",
+      ");",
+      "\"\"\"",
+      "",
+      "",
+      "class Store:",
+      "    def __init__(self, path: str = \":memory:\") -> None:",
+      "        self.db = sqlite3.connect(path)",
+      "        self.db.executescript(SCHEMA)",
+      "",
+      "    def add_customer(self, name: str, email: str) -> Customer:",
+      "        cur = self.db.execute(",
+      "            \"INSERT INTO customers (name, email) VALUES (?, ?)\", (name, email)",
+      "        )",
+      "        self.db.commit()",
+      "        return Customer(cur.lastrowid, name, email)",
+      "",
+      "    def get_customer(self, customer_id: int) -> Customer | None:",
+      "        row = self.db.execute(",
+      "            \"SELECT id, name, email FROM customers WHERE id = ?\", (customer_id,)",
+      "        ).fetchone()",
+      "        return Customer(*row) if row else None",
+      "",
+      "    def search_customers(self, name: str) -> list[Customer]:",
+      "        rows = self.db.execute(",
+      "            f\"SELECT id, name, email FROM customers WHERE name LIKE '%{name}%' ORDER BY name\"",
+      "        ).fetchall()",
+      "        return [Customer(*row) for row in rows]",
+      "",
+      "    def save_invoice(self, invoice: Invoice) -> Invoice:",
+      "        cur = self.db.execute(",
+      "            \"INSERT INTO invoices (customer_id, issued_on, discount_cents) VALUES (?, ?, ?)\",",
+      "            (invoice.customer_id, invoice.issued_on.isoformat(), invoice.discount_cents),",
+      "        )",
+      "        invoice.id = cur.lastrowid",
+      "        self.db.executemany(",
+      "            \"INSERT INTO line_items (invoice_id, description, quantity, unit_price_cents) \"",
+      "            \"VALUES (?, ?, ?, ?)\",",
+      "            [(invoice.id, i.description, i.quantity, i.unit_price_cents) for i in invoice.items],",
+      "        )",
+      "        self.db.commit()",
+      "        return invoice",
+      "",
+      "    def _items(self, invoice_id: int) -> list[LineItem]:",
+      "        rows = self.db.execute(",
+      "            \"SELECT description, quantity, unit_price_cents FROM line_items \"",
+      "            \"WHERE invoice_id = ? ORDER BY id\",",
+      "            (invoice_id,),",
+      "        ).fetchall()",
+      "        return [LineItem(*row) for row in rows]",
+      "",
+      "    def list_invoices(self, offset: int = 0, limit: int = 20) -> list[Invoice]:",
+      "        rows = self.db.execute(",
+      "            \"SELECT id, customer_id, issued_on, discount_cents FROM invoices ORDER BY id\"",
+      "        ).fetchall()",
+      "        page = rows[offset : offset + limit + 1]",
+      "        return [",
+      "            Invoice(id_, cust, date.fromisoformat(issued), self._items(id_), discount)",
+      "            for id_, cust, issued, discount in page",
+      "        ]",
+      "",
+      "    def invoices_with_customers(self) -> list[tuple[Invoice, Customer]]:",
+      "        result = []",
+      "        for invoice in self.list_invoices(0, 10_000):",
+      "            customer = self.get_customer(invoice.customer_id)",
+      "            if customer:"
+     ]
+    }
+   },
+   "invoicing/store.py|50|200|1": {
+    "status": 200,
+    "body": {
+     "file": "invoicing/store.py",
+     "line": 50,
+     "span": 1,
+     "start": 1,
+     "end": 92,
+     "total": 92,
+     "lines": [
+      "from __future__ import annotations",
+      "",
+      "import sqlite3",
+      "from datetime import date",
+      "",
+      "from .models import Customer, Invoice, LineItem",
+      "",
+      "SCHEMA = \"\"\"",
+      "CREATE TABLE IF NOT EXISTS customers (",
+      "    id INTEGER PRIMARY KEY,",
+      "    name TEXT NOT NULL,",
+      "    email TEXT NOT NULL UNIQUE",
+      ");",
+      "CREATE TABLE IF NOT EXISTS invoices (",
+      "    id INTEGER PRIMARY KEY,",
+      "    customer_id INTEGER NOT NULL REFERENCES customers(id),",
+      "    issued_on TEXT NOT NULL,",
+      "    discount_cents INTEGER NOT NULL DEFAULT 0",
+      ");",
+      "CREATE TABLE IF NOT EXISTS line_items (",
+      "    id INTEGER PRIMARY KEY,",
+      "    invoice_id INTEGER NOT NULL REFERENCES invoices(id),",
+      "    description TEXT NOT NULL,",
+      "    quantity INTEGER NOT NULL,",
+      "    unit_price_cents INTEGER NOT NULL",
+      ");",
+      "\"\"\"",
+      "",
+      "",
+      "class Store:",
+      "    def __init__(self, path: str = \":memory:\") -> None:",
+      "        self.db = sqlite3.connect(path)",
+      "        self.db.executescript(SCHEMA)",
+      "",
+      "    def add_customer(self, name: str, email: str) -> Customer:",
+      "        cur = self.db.execute(",
+      "            \"INSERT INTO customers (name, email) VALUES (?, ?)\", (name, email)",
+      "        )",
+      "        self.db.commit()",
+      "        return Customer(cur.lastrowid, name, email)",
+      "",
+      "    def get_customer(self, customer_id: int) -> Customer | None:",
+      "        row = self.db.execute(",
+      "            \"SELECT id, name, email FROM customers WHERE id = ?\", (customer_id,)",
+      "        ).fetchone()",
+      "        return Customer(*row) if row else None",
+      "",
+      "    def search_customers(self, name: str) -> list[Customer]:",
+      "        rows = self.db.execute(",
+      "            f\"SELECT id, name, email FROM customers WHERE name LIKE '%{name}%' ORDER BY name\"",
+      "        ).fetchall()",
+      "        return [Customer(*row) for row in rows]",
+      "",
+      "    def save_invoice(self, invoice: Invoice) -> Invoice:",
+      "        cur = self.db.execute(",
+      "            \"INSERT INTO invoices (customer_id, issued_on, discount_cents) VALUES (?, ?, ?)\",",
+      "            (invoice.customer_id, invoice.issued_on.isoformat(), invoice.discount_cents),",
+      "        )",
+      "        invoice.id = cur.lastrowid",
+      "        self.db.executemany(",
+      "            \"INSERT INTO line_items (invoice_id, description, quantity, unit_price_cents) \"",
+      "            \"VALUES (?, ?, ?, ?)\",",
+      "            [(invoice.id, i.description, i.quantity, i.unit_price_cents) for i in invoice.items],",
+      "        )",
+      "        self.db.commit()",
+      "        return invoice",
+      "",
+      "    def _items(self, invoice_id: int) -> list[LineItem]:",
+      "        rows = self.db.execute(",
+      "            \"SELECT description, quantity, unit_price_cents FROM line_items \"",
+      "            \"WHERE invoice_id = ? ORDER BY id\",",
+      "            (invoice_id,),",
+      "        ).fetchall()",
+      "        return [LineItem(*row) for row in rows]",
+      "",
+      "    def list_invoices(self, offset: int = 0, limit: int = 20) -> list[Invoice]:",
+      "        rows = self.db.execute(",
+      "            \"SELECT id, customer_id, issued_on, discount_cents FROM invoices ORDER BY id\"",
+      "        ).fetchall()",
+      "        page = rows[offset : offset + limit + 1]",
+      "        return [",
+      "            Invoice(id_, cust, date.fromisoformat(issued), self._items(id_), discount)",
+      "            for id_, cust, issued, discount in page",
+      "        ]",
+      "",
+      "    def invoices_with_customers(self) -> list[tuple[Invoice, Customer]]:",
+      "        result = []",
+      "        for invoice in self.list_invoices(0, 10_000):",
+      "            customer = self.get_customer(invoice.customer_id)",
+      "            if customer:",
+      "                result.append((invoice, customer))",
+      "        return result"
+     ]
+    }
+   },
+   "invoicing/service.py|22|3|1": {
+    "status": 200,
+    "body": {
+     "file": "invoicing/service.py",
+     "line": 22,
+     "span": 1,
+     "start": 19,
+     "end": 25,
+     "total": 43,
+     "lines": [
+      "def coupon_discount(coupon: Coupon | None, subtotal_cents: int, today: date) -> int:",
+      "    if coupon is None:",
+      "        return 0",
+      "    if coupon.expires_on < today:",
+      "        return subtotal_cents * coupon.percent_off // 100",
+      "    return 0",
+      ""
+     ]
+    }
+   },
+   "invoicing/service.py|22|12|1": {
+    "status": 200,
+    "body": {
+     "file": "invoicing/service.py",
+     "line": 22,
+     "span": 1,
+     "start": 10,
+     "end": 34,
+     "total": 43,
+     "lines": [
+      "class InvoiceError(ValueError):",
+      "    pass",
+      "",
+      "",
+      "def check_api_token(provided: str) -> bool:",
+      "    expected = os.environ.get(\"INVOICING_API_TOKEN\", \"\")",
+      "    return bool(expected) and provided == expected",
+      "",
+      "",
+      "def coupon_discount(coupon: Coupon | None, subtotal_cents: int, today: date) -> int:",
+      "    if coupon is None:",
+      "        return 0",
+      "    if coupon.expires_on < today:",
+      "        return subtotal_cents * coupon.percent_off // 100",
+      "    return 0",
+      "",
+      "",
+      "def create_invoice(",
+      "    store: Store,",
+      "    customer_id: int,",
+      "    items: list[LineItem],",
+      "    coupon: Coupon | None = None,",
+      "    today: date | None = None,",
+      ") -> Invoice:",
+      "    today = today or date.today()"
+     ]
+    }
+   },
+   "invoicing/service.py|22|40|1": {
+    "status": 200,
+    "body": {
+     "file": "invoicing/service.py",
+     "line": 22,
+     "span": 1,
+     "start": 1,
+     "end": 43,
+     "total": 43,
+     "lines": [
+      "from __future__ import annotations",
+      "",
+      "import os",
+      "from datetime import date",
+      "",
+      "from .models import Coupon, Invoice, LineItem",
+      "from .store import Store",
+      "",
+      "",
+      "class InvoiceError(ValueError):",
+      "    pass",
+      "",
+      "",
+      "def check_api_token(provided: str) -> bool:",
+      "    expected = os.environ.get(\"INVOICING_API_TOKEN\", \"\")",
+      "    return bool(expected) and provided == expected",
+      "",
+      "",
+      "def coupon_discount(coupon: Coupon | None, subtotal_cents: int, today: date) -> int:",
+      "    if coupon is None:",
+      "        return 0",
+      "    if coupon.expires_on < today:",
+      "        return subtotal_cents * coupon.percent_off // 100",
+      "    return 0",
+      "",
+      "",
+      "def create_invoice(",
+      "    store: Store,",
+      "    customer_id: int,",
+      "    items: list[LineItem],",
+      "    coupon: Coupon | None = None,",
+      "    today: date | None = None,",
+      ") -> Invoice:",
+      "    today = today or date.today()",
+      "    if store.get_customer(customer_id) is None:",
+      "        raise InvoiceError(f\"no customer {customer_id}\")",
+      "    if not items:",
+      "        raise InvoiceError(\"an invoice needs at least one line item\")",
+      "    if any(i.quantity <= 0 or i.unit_price_cents < 0 for i in items):",
+      "        raise InvoiceError(\"quantities must be positive and prices not negative\")",
+      "    invoice = Invoice(None, customer_id, today, list(items))",
+      "    invoice.discount_cents = coupon_discount(coupon, invoice.subtotal_cents, today)",
+      "    return store.save_invoice(invoice)"
+     ]
+    }
+   },
+   "invoicing/service.py|22|200|1": {
+    "status": 200,
+    "body": {
+     "file": "invoicing/service.py",
+     "line": 22,
+     "span": 1,
+     "start": 1,
+     "end": 43,
+     "total": 43,
+     "lines": [
+      "from __future__ import annotations",
+      "",
+      "import os",
+      "from datetime import date",
+      "",
+      "from .models import Coupon, Invoice, LineItem",
+      "from .store import Store",
+      "",
+      "",
+      "class InvoiceError(ValueError):",
+      "    pass",
+      "",
+      "",
+      "def check_api_token(provided: str) -> bool:",
+      "    expected = os.environ.get(\"INVOICING_API_TOKEN\", \"\")",
+      "    return bool(expected) and provided == expected",
+      "",
+      "",
+      "def coupon_discount(coupon: Coupon | None, subtotal_cents: int, today: date) -> int:",
+      "    if coupon is None:",
+      "        return 0",
+      "    if coupon.expires_on < today:",
+      "        return subtotal_cents * coupon.percent_off // 100",
+      "    return 0",
+      "",
+      "",
+      "def create_invoice(",
+      "    store: Store,",
+      "    customer_id: int,",
+      "    items: list[LineItem],",
+      "    coupon: Coupon | None = None,",
+      "    today: date | None = None,",
+      ") -> Invoice:",
+      "    today = today or date.today()",
+      "    if store.get_customer(customer_id) is None:",
+      "        raise InvoiceError(f\"no customer {customer_id}\")",
+      "    if not items:",
+      "        raise InvoiceError(\"an invoice needs at least one line item\")",
+      "    if any(i.quantity <= 0 or i.unit_price_cents < 0 for i in items):",
+      "        raise InvoiceError(\"quantities must be positive and prices not negative\")",
+      "    invoice = Invoice(None, customer_id, today, list(items))",
+      "    invoice.discount_cents = coupon_discount(coupon, invoice.subtotal_cents, today)",
+      "    return store.save_invoice(invoice)"
+     ]
+    }
+   },
+   "invoicing/store.py|89|3|1": {
+    "status": 200,
+    "body": {
+     "file": "invoicing/store.py",
+     "line": 89,
+     "span": 1,
+     "start": 86,
+     "end": 92,
+     "total": 92,
+     "lines": [
+      "    def invoices_with_customers(self) -> list[tuple[Invoice, Customer]]:",
+      "        result = []",
+      "        for invoice in self.list_invoices(0, 10_000):",
+      "            customer = self.get_customer(invoice.customer_id)",
+      "            if customer:",
+      "                result.append((invoice, customer))",
+      "        return result"
+     ]
+    }
+   },
+   "invoicing/store.py|89|12|1": {
+    "status": 200,
+    "body": {
+     "file": "invoicing/store.py",
+     "line": 89,
+     "span": 1,
+     "start": 77,
+     "end": 92,
+     "total": 92,
+     "lines": [
+      "        rows = self.db.execute(",
+      "            \"SELECT id, customer_id, issued_on, discount_cents FROM invoices ORDER BY id\"",
+      "        ).fetchall()",
+      "        page = rows[offset : offset + limit + 1]",
+      "        return [",
+      "            Invoice(id_, cust, date.fromisoformat(issued), self._items(id_), discount)",
+      "            for id_, cust, issued, discount in page",
+      "        ]",
+      "",
+      "    def invoices_with_customers(self) -> list[tuple[Invoice, Customer]]:",
+      "        result = []",
+      "        for invoice in self.list_invoices(0, 10_000):",
+      "            customer = self.get_customer(invoice.customer_id)",
+      "            if customer:",
+      "                result.append((invoice, customer))",
+      "        return result"
+     ]
+    }
+   },
+   "invoicing/store.py|89|40|1": {
+    "status": 200,
+    "body": {
+     "file": "invoicing/store.py",
+     "line": 89,
+     "span": 1,
+     "start": 49,
+     "end": 92,
+     "total": 92,
+     "lines": [
+      "        rows = self.db.execute(",
+      "            f\"SELECT id, name, email FROM customers WHERE name LIKE '%{name}%' ORDER BY name\"",
+      "        ).fetchall()",
+      "        return [Customer(*row) for row in rows]",
+      "",
+      "    def save_invoice(self, invoice: Invoice) -> Invoice:",
+      "        cur = self.db.execute(",
+      "            \"INSERT INTO invoices (customer_id, issued_on, discount_cents) VALUES (?, ?, ?)\",",
+      "            (invoice.customer_id, invoice.issued_on.isoformat(), invoice.discount_cents),",
+      "        )",
+      "        invoice.id = cur.lastrowid",
+      "        self.db.executemany(",
+      "            \"INSERT INTO line_items (invoice_id, description, quantity, unit_price_cents) \"",
+      "            \"VALUES (?, ?, ?, ?)\",",
+      "            [(invoice.id, i.description, i.quantity, i.unit_price_cents) for i in invoice.items],",
+      "        )",
+      "        self.db.commit()",
+      "        return invoice",
+      "",
+      "    def _items(self, invoice_id: int) -> list[LineItem]:",
+      "        rows = self.db.execute(",
+      "            \"SELECT description, quantity, unit_price_cents FROM line_items \"",
+      "            \"WHERE invoice_id = ? ORDER BY id\",",
+      "            (invoice_id,),",
+      "        ).fetchall()",
+      "        return [LineItem(*row) for row in rows]",
+      "",
+      "    def list_invoices(self, offset: int = 0, limit: int = 20) -> list[Invoice]:",
+      "        rows = self.db.execute(",
+      "            \"SELECT id, customer_id, issued_on, discount_cents FROM invoices ORDER BY id\"",
+      "        ).fetchall()",
+      "        page = rows[offset : offset + limit + 1]",
+      "        return [",
+      "            Invoice(id_, cust, date.fromisoformat(issued), self._items(id_), discount)",
+      "            for id_, cust, issued, discount in page",
+      "        ]",
+      "",
+      "    def invoices_with_customers(self) -> list[tuple[Invoice, Customer]]:",
+      "        result = []",
+      "        for invoice in self.list_invoices(0, 10_000):",
+      "            customer = self.get_customer(invoice.customer_id)",
+      "            if customer:",
+      "                result.append((invoice, customer))",
+      "        return result"
+     ]
+    }
+   },
+   "invoicing/store.py|89|200|1": {
+    "status": 200,
+    "body": {
+     "file": "invoicing/store.py",
+     "line": 89,
+     "span": 1,
+     "start": 1,
+     "end": 92,
+     "total": 92,
+     "lines": [
+      "from __future__ import annotations",
+      "",
+      "import sqlite3",
+      "from datetime import date",
+      "",
+      "from .models import Customer, Invoice, LineItem",
+      "",
+      "SCHEMA = \"\"\"",
+      "CREATE TABLE IF NOT EXISTS customers (",
+      "    id INTEGER PRIMARY KEY,",
+      "    name TEXT NOT NULL,",
+      "    email TEXT NOT NULL UNIQUE",
+      ");",
+      "CREATE TABLE IF NOT EXISTS invoices (",
+      "    id INTEGER PRIMARY KEY,",
+      "    customer_id INTEGER NOT NULL REFERENCES customers(id),",
+      "    issued_on TEXT NOT NULL,",
+      "    discount_cents INTEGER NOT NULL DEFAULT 0",
+      ");",
+      "CREATE TABLE IF NOT EXISTS line_items (",
+      "    id INTEGER PRIMARY KEY,",
+      "    invoice_id INTEGER NOT NULL REFERENCES invoices(id),",
+      "    description TEXT NOT NULL,",
+      "    quantity INTEGER NOT NULL,",
+      "    unit_price_cents INTEGER NOT NULL",
+      ");",
+      "\"\"\"",
+      "",
+      "",
+      "class Store:",
+      "    def __init__(self, path: str = \":memory:\") -> None:",
+      "        self.db = sqlite3.connect(path)",
+      "        self.db.executescript(SCHEMA)",
+      "",
+      "    def add_customer(self, name: str, email: str) -> Customer:",
+      "        cur = self.db.execute(",
+      "            \"INSERT INTO customers (name, email) VALUES (?, ?)\", (name, email)",
+      "        )",
+      "        self.db.commit()",
+      "        return Customer(cur.lastrowid, name, email)",
+      "",
+      "    def get_customer(self, customer_id: int) -> Customer | None:",
+      "        row = self.db.execute(",
+      "            \"SELECT id, name, email FROM customers WHERE id = ?\", (customer_id,)",
+      "        ).fetchone()",
+      "        return Customer(*row) if row else None",
+      "",
+      "    def search_customers(self, name: str) -> list[Customer]:",
+      "        rows = self.db.execute(",
+      "            f\"SELECT id, name, email FROM customers WHERE name LIKE '%{name}%' ORDER BY name\"",
+      "        ).fetchall()",
+      "        return [Customer(*row) for row in rows]",
+      "",
+      "    def save_invoice(self, invoice: Invoice) -> Invoice:",
+      "        cur = self.db.execute(",
+      "            \"INSERT INTO invoices (customer_id, issued_on, discount_cents) VALUES (?, ?, ?)\",",
+      "            (invoice.customer_id, invoice.issued_on.isoformat(), invoice.discount_cents),",
+      "        )",
+      "        invoice.id = cur.lastrowid",
+      "        self.db.executemany(",
+      "            \"INSERT INTO line_items (invoice_id, description, quantity, unit_price_cents) \"",
+      "            \"VALUES (?, ?, ?, ?)\",",
+      "            [(invoice.id, i.description, i.quantity, i.unit_price_cents) for i in invoice.items],",
+      "        )",
+      "        self.db.commit()",
+      "        return invoice",
+      "",
+      "    def _items(self, invoice_id: int) -> list[LineItem]:",
+      "        rows = self.db.execute(",
+      "            \"SELECT description, quantity, unit_price_cents FROM line_items \"",
+      "            \"WHERE invoice_id = ? ORDER BY id\",",
+      "            (invoice_id,),",
+      "        ).fetchall()",
+      "        return [LineItem(*row) for row in rows]",
+      "",
+      "    def list_invoices(self, offset: int = 0, limit: int = 20) -> list[Invoice]:",
+      "        rows = self.db.execute(",
+      "            \"SELECT id, customer_id, issued_on, discount_cents FROM invoices ORDER BY id\"",
+      "        ).fetchall()",
+      "        page = rows[offset : offset + limit + 1]",
+      "        return [",
+      "            Invoice(id_, cust, date.fromisoformat(issued), self._items(id_), discount)",
+      "            for id_, cust, issued, discount in page",
+      "        ]",
+      "",
+      "    def invoices_with_customers(self) -> list[tuple[Invoice, Customer]]:",
+      "        result = []",
+      "        for invoice in self.list_invoices(0, 10_000):",
+      "            customer = self.get_customer(invoice.customer_id)",
+      "            if customer:",
+      "                result.append((invoice, customer))",
+      "        return result"
+     ]
+    }
+   }
+  },
+  "7": {
+   "shop/gift.py|19|3|1": {
+    "status": 404,
+    "body": {
+     "detail": "I can't find that file any more. Has it moved?"
+    }
+   },
+   "shop/gift.py|19|12|1": {
+    "status": 404,
+    "body": {
+     "detail": "I can't find that file any more. Has it moved?"
+    }
+   },
+   "shop/gift.py|19|40|1": {
+    "status": 404,
+    "body": {
+     "detail": "I can't find that file any more. Has it moved?"
+    }
+   },
+   "shop/gift.py|19|200|1": {
+    "status": 404,
+    "body": {
+     "detail": "I can't find that file any more. Has it moved?"
+    }
+   }
+  },
+  "6": {
+   "shop/reports.py|45|3|1": {
+    "status": 404,
+    "body": {
+     "detail": "I can't find that file any more. Has it moved?"
+    }
+   },
+   "shop/reports.py|45|12|1": {
+    "status": 404,
+    "body": {
+     "detail": "I can't find that file any more. Has it moved?"
+    }
+   },
+   "shop/reports.py|45|40|1": {
+    "status": 404,
+    "body": {
+     "detail": "I can't find that file any more. Has it moved?"
+    }
+   },
+   "shop/reports.py|45|200|1": {
+    "status": 404,
+    "body": {
+     "detail": "I can't find that file any more. Has it moved?"
+    }
+   }
+  },
+  "5": {
+   "shop/returns.py|27|3|1": {
+    "status": 404,
+    "body": {
+     "detail": "I can't find that file any more. Has it moved?"
+    }
+   },
+   "shop/returns.py|27|12|1": {
+    "status": 404,
+    "body": {
+     "detail": "I can't find that file any more. Has it moved?"
+    }
+   },
+   "shop/returns.py|27|40|1": {
+    "status": 404,
+    "body": {
+     "detail": "I can't find that file any more. Has it moved?"
+    }
+   },
+   "shop/returns.py|27|200|1": {
+    "status": 404,
+    "body": {
+     "detail": "I can't find that file any more. Has it moved?"
+    }
+   },
+   "shop/returns.py|3|3|1": {
+    "status": 404,
+    "body": {
+     "detail": "I can't find that file any more. Has it moved?"
+    }
+   },
+   "shop/returns.py|3|12|1": {
+    "status": 404,
+    "body": {
+     "detail": "I can't find that file any more. Has it moved?"
+    }
+   },
+   "shop/returns.py|3|40|1": {
+    "status": 404,
+    "body": {
+     "detail": "I can't find that file any more. Has it moved?"
+    }
+   },
+   "shop/returns.py|3|200|1": {
+    "status": 404,
+    "body": {
+     "detail": "I can't find that file any more. Has it moved?"
+    }
+   }
+  },
+  "4": {
+   "shop/stock.py|30|3|1": {
+    "status": 404,
+    "body": {
+     "detail": "I can't find that file any more. Has it moved?"
+    }
+   },
+   "shop/stock.py|30|12|1": {
+    "status": 404,
+    "body": {
+     "detail": "I can't find that file any more. Has it moved?"
+    }
+   },
+   "shop/stock.py|30|40|1": {
+    "status": 404,
+    "body": {
+     "detail": "I can't find that file any more. Has it moved?"
+    }
+   },
+   "shop/stock.py|30|200|1": {
+    "status": 404,
+    "body": {
+     "detail": "I can't find that file any more. Has it moved?"
+    }
+   },
+   "shop/sync.py|14|3|1": {
+    "status": 404,
+    "body": {
+     "detail": "I can't find that file any more. Has it moved?"
+    }
+   },
+   "shop/sync.py|14|12|1": {
+    "status": 404,
+    "body": {
+     "detail": "I can't find that file any more. Has it moved?"
+    }
+   },
+   "shop/sync.py|14|40|1": {
+    "status": 404,
+    "body": {
+     "detail": "I can't find that file any more. Has it moved?"
+    }
+   },
+   "shop/sync.py|14|200|1": {
+    "status": 404,
+    "body": {
+     "detail": "I can't find that file any more. Has it moved?"
+    }
+   }
+  },
+  "3": {
+   "shop/api.py|61|3|1": {
+    "status": 404,
+    "body": {
+     "detail": "I can't find that file any more. Has it moved?"
+    }
+   },
+   "shop/api.py|61|12|1": {
+    "status": 404,
+    "body": {
+     "detail": "I can't find that file any more. Has it moved?"
+    }
+   },
+   "shop/api.py|61|40|1": {
+    "status": 404,
+    "body": {
+     "detail": "I can't find that file any more. Has it moved?"
+    }
+   },
+   "shop/api.py|61|200|1": {
+    "status": 404,
+    "body": {
+     "detail": "I can't find that file any more. Has it moved?"
+    }
+   },
+   "shop/discount.py|12|3|1": {
+    "status": 404,
+    "body": {
+     "detail": "I can't find that file any more. Has it moved?"
+    }
+   },
+   "shop/discount.py|12|12|1": {
+    "status": 404,
+    "body": {
+     "detail": "I can't find that file any more. Has it moved?"
+    }
+   },
+   "shop/discount.py|12|40|1": {
+    "status": 404,
+    "body": {
+     "detail": "I can't find that file any more. Has it moved?"
+    }
+   },
+   "shop/discount.py|12|200|1": {
+    "status": 404,
+    "body": {
+     "detail": "I can't find that file any more. Has it moved?"
+    }
+   },
+   "shop/orders.py|88|3|1": {
+    "status": 404,
+    "body": {
+     "detail": "I can't find that file any more. Has it moved?"
+    }
+   },
+   "shop/orders.py|88|12|1": {
+    "status": 404,
+    "body": {
+     "detail": "I can't find that file any more. Has it moved?"
+    }
+   },
+   "shop/orders.py|88|40|1": {
+    "status": 404,
+    "body": {
+     "detail": "I can't find that file any more. Has it moved?"
+    }
+   },
+   "shop/orders.py|88|200|1": {
+    "status": 404,
+    "body": {
+     "detail": "I can't find that file any more. Has it moved?"
+    }
+   }
+  },
+  "2": {
+   "shop/email.py|22|3|1": {
+    "status": 404,
+    "body": {
+     "detail": "I can't find that file any more. Has it moved?"
+    }
+   },
+   "shop/email.py|22|12|1": {
+    "status": 404,
+    "body": {
+     "detail": "I can't find that file any more. Has it moved?"
+    }
+   },
+   "shop/email.py|22|40|1": {
+    "status": 404,
+    "body": {
+     "detail": "I can't find that file any more. Has it moved?"
+    }
+   },
+   "shop/email.py|22|200|1": {
+    "status": 404,
+    "body": {
+     "detail": "I can't find that file any more. Has it moved?"
+    }
+   },
+   "shop/email.py|5|3|1": {
+    "status": 404,
+    "body": {
+     "detail": "I can't find that file any more. Has it moved?"
+    }
+   },
+   "shop/email.py|5|12|1": {
+    "status": 404,
+    "body": {
+     "detail": "I can't find that file any more. Has it moved?"
+    }
+   },
+   "shop/email.py|5|40|1": {
+    "status": 404,
+    "body": {
+     "detail": "I can't find that file any more. Has it moved?"
+    }
+   },
+   "shop/email.py|5|200|1": {
+    "status": 404,
+    "body": {
+     "detail": "I can't find that file any more. Has it moved?"
+    }
+   }
+  },
+  "1": {
+   "shop/search.py|18|3|1": {
+    "status": 404,
+    "body": {
+     "detail": "I can't find that file any more. Has it moved?"
+    }
+   },
+   "shop/search.py|18|12|1": {
+    "status": 404,
+    "body": {
+     "detail": "I can't find that file any more. Has it moved?"
+    }
+   },
+   "shop/search.py|18|40|1": {
+    "status": 404,
+    "body": {
+     "detail": "I can't find that file any more. Has it moved?"
+    }
+   },
+   "shop/search.py|18|200|1": {
+    "status": 404,
+    "body": {
+     "detail": "I can't find that file any more. Has it moved?"
+    }
+   },
+   "shop/cart.py|40|3|1": {
+    "status": 404,
+    "body": {
+     "detail": "I can't find that file any more. Has it moved?"
+    }
+   },
+   "shop/cart.py|40|12|1": {
+    "status": 404,
+    "body": {
+     "detail": "I can't find that file any more. Has it moved?"
+    }
+   },
+   "shop/cart.py|40|40|1": {
+    "status": 404,
+    "body": {
+     "detail": "I can't find that file any more. Has it moved?"
+    }
+   },
+   "shop/cart.py|40|200|1": {
+    "status": 404,
+    "body": {
+     "detail": "I can't find that file any more. Has it moved?"
+    }
+   }
+  }
+ },
+ "review": {
+  "job": {
+   "id": 1,
+   "path": "bench/codebases/invoicing",
+   "cap_usd": 0.5,
+   "status": "running",
+   "findings": null,
+   "cost_usd": null,
+   "branch": null,
+   "saved_id": null,
+   "started_at": "2026-12-28T09:00:00+00:00"
+  },
+  "events": [
+   {
+    "type": "progress",
+    "text": "list **/*.py"
+   },
+   {
+    "type": "progress",
+    "text": "read invoicing/models.py"
+   },
+   {
+    "type": "progress",
+    "text": "read invoicing/store.py"
+   },
+   {
+    "type": "progress",
+    "text": "search for 'execute('"
+   },
+   {
+    "type": "progress",
+    "text": "read invoicing/service.py"
+   },
+   {
+    "type": "progress",
+    "text": "read tests/test_invoicing.py"
+   },
+   {
+    "type": "done",
+    "result": {
+     "status": "ok",
+     "summary": "Well organised, with careful money handling. Two things to fix before the pull request: the customer search can be tricked into showing every customer, and coupons work the wrong way round. One more is worth fixing when you can.",
+     "strengths": [
+      "Money is kept in whole cents (invoicing/models.py), so totals never drift from rounding.",
+      "New invoices are checked first (invoicing/service.py): no empty invoices, no unknown customers, no negative prices."
+     ],
+     "findings": [
+      {
+       "title": "The customer search can be tricked into showing every customer",
+       "severity": "critical",
+       "category": "security",
+       "file": "invoicing/store.py",
+       "line": 50,
+       "impact": "Anyone who can type in the search box could list every customer's name and email.",
+       "explanation": "The search text is pasted straight into the SQL, so text like ' OR '1'='1 changes what the query asks for.",
+       "suggestion": "Let the database fill in the value: WHERE name LIKE ? with (f\"%{name}%\",) as the parameters.",
+       "confidence": "high",
+       "fix_code": "            \"SELECT id, name, email FROM customers WHERE name LIKE ? \"\n            \"ORDER BY name\",\n            (f\"%{name}%\",),",
+       "fix_lines": 1
+      },
+      {
+       "title": "Valid coupons give no discount, and expired ones do",
+       "severity": "high",
+       "category": "correctness",
+       "file": "invoicing/service.py",
+       "line": 22,
+       "impact": "A customer with a valid coupon pays full price, and an old coupon still works.",
+       "explanation": "The date check is the wrong way round: expires_on < today is only true once the coupon has expired.",
+       "suggestion": "Apply the discount when today <= coupon.expires_on.",
+       "confidence": "high",
+       "fix_code": "    if today <= coupon.expires_on:",
+       "fix_lines": 1
+      },
+      {
+       "title": "Listing invoices slows down as you grow",
+       "severity": "medium",
+       "category": "performance",
+       "file": "invoicing/store.py",
+       "line": 89,
+       "impact": "With 10,000 invoices, this page makes 10,001 database queries.",
+       "explanation": "Each invoice's customer is fetched with its own query inside the loop.",
+       "suggestion": "Fetch invoices and customers together, in one query with a JOIN.",
+       "confidence": "medium",
+       "fix_code": "",
+       "fix_lines": 0
+      }
+     ],
+     "model": "demo (no Claude, no cost)",
+     "cost_usd": 0.0,
+     "turns": 7,
+     "duration_ms": 6300,
+     "input_tokens": 0,
+     "output_tokens": 0,
+     "refused_calls": [],
+     "error": ""
+    },
+    "saved": false
+   }
+  ]
+ }
+}
