@@ -208,3 +208,17 @@ unchanged and still reviews whole folders.
 Rejected: sending the diff (lines without context; the agent reads the files anyway); a git library
 (a new dependency, and git itself is already on every machine that has a branch); comparing with
 the tip of main (shows main's newer work as yours).
+
+## 018. Reviews and answers are saved in one local SQLite file, with no scores
+
+Status: accepted (issue #18)
+
+Finished reviews, their findings and strengths, and your latest answer to each note go to
+`~/.local/share/review-agent/reviews.db` (`demo.db` for the demo), through Python's own `sqlite3`.
+The file is readable only by its owner, records its schema version, and can be switched off
+(`--no-save`) or moved (`--db`). Nothing reads it to produce a score: "Got it" means read, not
+fixed, so progress (#32) will come from problems that stop recurring, not from clicks.
+
+Rejected: a JSON file (a crash mid-write can lose it; every question needs code); Postgres (a
+server for one person); the browser's storage (trapped in one browser, out of reach of the
+benchmark and of the owner's own queries).

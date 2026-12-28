@@ -50,11 +50,19 @@ def fake_review(result=None, steps=("read shop/cart.py", "search for 'discount'"
 
 @pytest.fixture
 def client_for():
+    # One event loop for the whole test, as in the real server, so background work keeps running
+    # between requests. Without `with`, each request gets its own loop.
+    opened = []
+
     def make(review_fn=None, **kw):
         app = server.create_app(review_fn or fake_review(), **kw)
-        return TestClient(app, base_url=LOCAL)
+        client = TestClient(app, base_url=LOCAL)
+        opened.append(client.__enter__())
+        return client
 
-    return make
+    yield make
+    for client in opened:
+        client.__exit__(None, None, None)
 
 
 def start(client, path, cap=0.5, **headers):
@@ -452,3 +460,80 @@ def test_with_no_changes_the_whole_folder_is_reviewed(client_for, tmp_path):
     job = start(client, tmp_path).json()  # not a repository
     events(client, job["id"])
     assert fn.calls[0]["files"] is None
+
+
+# --- Saved answers (#18) ---
+
+
+def saved_client(client_for, tmp_path, **kw):
+    from review_agent.store import Store
+
+    store = Store(tmp_path / "r.db")
+    return client_for(store=store, **kw), store
+
+
+def finished_job(client, tmp_path):
+    job = start(client, tmp_path).json()
+    done = [data for name, data in events(client, job["id"]) if name == "done"][0]
+    return job, done
+
+
+def put_answer(client, job_id, position, answer, **headers):
+    return client.put(
+        f"/api/reviews/{job_id}/answers/{position}", json={"answer": answer}, headers=headers
+    )
+
+
+def test_a_finished_review_is_saved_and_says_so(client_for, tmp_path):
+    client, store = saved_client(client_for, tmp_path)
+    _, done = finished_job(client, tmp_path)
+    assert done["saved"] is True
+    import sqlite3
+
+    with sqlite3.connect(store.path) as db:
+        assert db.execute("SELECT folder, status FROM reviews").fetchall() == [
+            (str(tmp_path.resolve()), "ok")
+        ]
+
+
+def test_answers_from_the_page_are_saved(client_for, tmp_path):
+    client, store = saved_client(client_for, tmp_path)
+    job, _ = finished_job(client, tmp_path)
+    assert put_answer(client, job["id"], 1, "nope").json() == {"saved": True}
+    assert put_answer(client, job["id"], 0, "later").status_code == 200
+    assert put_answer(client, job["id"], 0, "got").status_code == 200
+    assert store.answers(1) == {0: "got", 1: "nope"}
+
+
+def test_a_bad_answer_or_a_missing_note_is_refused(client_for, tmp_path):
+    client, _ = saved_client(client_for, tmp_path)
+    job, _ = finished_job(client, tmp_path)
+    assert put_answer(client, job["id"], 0, "fixed").status_code == 422
+    assert put_answer(client, job["id"], 9, "got").status_code == 404
+    assert put_answer(client, 99, 0, "got").status_code == 404
+
+
+def test_another_site_cannot_answer_for_you(client_for, tmp_path):
+    client, store = saved_client(client_for, tmp_path)
+    job, _ = finished_job(client, tmp_path)
+    response = put_answer(client, job["id"], 0, "nope", origin="https://evil.example")
+    assert response.status_code == 403
+    assert store.answers(1) == {}
+
+
+def test_without_a_store_nothing_is_saved_and_answers_are_refused(client_for, tmp_path):
+    client = client_for()
+    job, done = finished_job(client, tmp_path)
+    assert done["saved"] is False
+    assert put_answer(client, job["id"], 0, "got").status_code == 404
+
+
+def test_the_server_saves_demo_reviews_apart_and_can_save_nothing(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
+    run = lambda app, **kw: None  # noqa: E731
+    assert server.main(["--demo"], run_server=run) == 0
+    assert (tmp_path / "review-agent" / "demo.db").is_file()
+    assert "make demo-db" in capsys.readouterr().out
+    assert server.main(["--no-save"], run_server=run) == 0
+    assert not (tmp_path / "review-agent" / "reviews.db").exists()
+    assert "Saving nothing" in capsys.readouterr().out

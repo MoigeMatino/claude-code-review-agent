@@ -58,7 +58,7 @@ are measurable, so measure them.
 | --- | --- | --- |
 | Planted bugs | 15 | correctness 4, security 5, reliability 3, performance 3 |
 | Codebases | 4 | 3 with bugs, 1 clean |
-| Tests | 190 | all against a fake Claude, so free |
+| Tests | 205 | all against a fake Claude, so free |
 | Cost cap per review | $0.50 | default, adjustable |
 | Bugs caught | **not measured yet** | needs API billing (#10) |
 | False alarms | **not measured yet** | needs API billing (#10) |
@@ -84,6 +84,8 @@ Full records in [DECISIONS.md](../DECISIONS.md).
   guard and checks really run. The cost: the demo always shows the same sample review.
 - **Code read now, not snapshotted.** The walk-through shows your code as it is on disk, so it
   stays current; if a line has moved since the review, the page says so instead of guessing.
+- **Saving answers, with no score.** Your answers stay on your computer and can be queried, but
+  nothing turns them into points: a score would reward clicking "Got it" rather than fixing.
 - **Reviewing the branch, not the folder.** Cheaper and closer to a real pull request review, but
   a bug in code the branch didn't touch, and that the change doesn't affect, goes unmentioned.
 - **The fix as code only when it's small and certain.** Fewer fixes shown as code, but the ones

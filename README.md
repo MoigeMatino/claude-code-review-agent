@@ -76,6 +76,10 @@ problem one at a time, on your own code: what could happen, why, how to fix it, 
 behind it. It runs on this computer only. Who it's for and why it looks this way:
 [docs/product.md](docs/product.md).
 
+Finished reviews and your answers are saved in a SQLite file on this computer. `make demo-db`
+(or `make db` for real reviews) opens it at a SQL prompt; [docs/data.md](docs/data.md) has the
+tables and questions to ask them. `--no-save` saves nothing.
+
 ![The review page in demo mode](docs/design/serve-demo-light.png)
 
 ## The benchmark
@@ -117,6 +121,7 @@ any live run. Results are reported as they come out.
 | `review_agent/freeze.py` | Fingerprints of the frozen benchmark |
 | `review_agent/web/` | `make serve`: the review page and its server |
 | `review_agent/demo.py` | `make demo`: the scripted Claude behind demo mode |
+| `review_agent/store.py` | Saved reviews and answers: one SQLite file on this computer |
 | `review_agent/changes.py` | What a branch changes, from read-only git that can't run the repository's programs |
 | `review_agent/lessons.py` | "The idea behind it": one short lesson per kind of problem |
 | `bench/` | The benchmark: four codebases, 15 planted bugs, the answer key ([guide](bench/README.md)) |

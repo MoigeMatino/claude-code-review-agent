@@ -1,4 +1,4 @@
-.PHONY: install check test lint bench serve demo
+.PHONY: install check test lint bench serve demo db demo-db
 
 install:
 	uv sync
@@ -25,3 +25,11 @@ serve:
 
 demo:
 	uv run review-agent-serve --demo $(ARGS)
+
+# Look inside the saved reviews and answers: a SQL prompt (Python's own; nothing to install).
+# Questions to try are in docs/data.md. Type .quit to leave.
+db:
+	uv run python -m sqlite3 "$$(uv run python -c 'from review_agent.store import default_path; print(default_path())')"
+
+demo-db:
+	uv run python -m sqlite3 "$$(uv run python -c 'from review_agent.store import default_path; print(default_path(demo=True))')"
