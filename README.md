@@ -52,8 +52,11 @@ Exit codes: 0 no findings, 1 findings, 2 the review didn't finish. So it can gat
 ```
 make install
 ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
-uv run review-agent path/to/project [--focus security] [--max-cost 0.25] [--model claude-opus-5-6] [--json]
+uv run review-agent path/to/project [--changes] [--base main] [--focus security] [--max-cost 0.25] [--model claude-opus-5-6] [--json]
 ```
+
+`--changes` reviews only what the checked-out branch changes since it left `main` (or `--base`),
+uncommitted and new files included. Without it, the whole folder is reviewed.
 
 Built on the [Claude Agent SDK](https://code.claude.com/docs/en/agent-sdk) for Python, which
 brings its own Claude Code engine. The default model is Claude Sonnet 5.6; the benchmark will
@@ -67,6 +70,7 @@ make serve   # real reviews; each stops at the cap you set on the page
 ```
 
 Then open http://127.0.0.1:8765. Paste a folder, set the cap, and watch each step as it happens.
+If the folder is on a git branch, it offers to review just what the branch changes.
 The result opens with the answer ("Almost ready. Two things first."), then walks you through each
 problem one at a time, on your own code: what could happen, why, how to fix it, and the idea
 behind it. It runs on this computer only. Who it's for and why it looks this way:
@@ -113,6 +117,7 @@ any live run. Results are reported as they come out.
 | `review_agent/freeze.py` | Fingerprints of the frozen benchmark |
 | `review_agent/web/` | `make serve`: the review page and its server |
 | `review_agent/demo.py` | `make demo`: the scripted Claude behind demo mode |
+| `review_agent/changes.py` | What a branch changes, from read-only git that can't run the repository's programs |
 | `review_agent/lessons.py` | "The idea behind it": one short lesson per kind of problem |
 | `bench/` | The benchmark: four codebases, 15 planted bugs, the answer key ([guide](bench/README.md)) |
 | `tests/` | Tests, with the fake Claude in `tests/fakes.py` |
