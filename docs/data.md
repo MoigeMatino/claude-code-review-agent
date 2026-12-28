@@ -17,6 +17,9 @@ question below, end it with `;`, press Enter. `.quit` leaves. If you prefer a wi
 [DB Browser for SQLite](https://sqlitebrowser.org/) opens the same file.
 
 Try it: run `make demo`, review the invoicing folder, answer the three notes, then `make demo-db`.
+For a longer history to ask about, `make demo-history` adds seven made-up reviews of a pretend
+shop (folder `/sample/shop`) to the demo's file. Run it again to reset them. It never writes to
+your real reviews.
 
 ## The tables
 
@@ -72,6 +75,25 @@ SELECT f.category, count(DISTINCT f.review_id) AS in_reviews,
 FROM findings f JOIN reviews r ON r.id = f.review_id
 WHERE r.status = 'ok'
 GROUP BY f.category ORDER BY in_reviews DESC;
+```
+
+**What you're getting better at, as the "Your progress" page works it out.** For each kind of problem: in how many
+of the earlier branch reviews it came up, and in how many of the last 3. False alarms left out.
+
+```sql
+WITH ranked AS (
+  SELECT id, row_number() OVER (ORDER BY started_at DESC, id DESC) AS newest
+  FROM reviews WHERE status = 'ok' AND files_changed > 0
+), seen AS (
+  SELECT DISTINCT r.id, r.newest, f.category
+  FROM ranked r JOIN findings f ON f.review_id = r.id
+  LEFT JOIN answers a ON a.finding_id = f.id
+  WHERE a.answer IS NOT 'nope'
+)
+SELECT category,
+       sum(newest > 3) AS in_earlier_reviews,
+       sum(newest <= 3) AS in_last_3
+FROM seen GROUP BY category ORDER BY in_last_3, in_earlier_reviews DESC;
 ```
 
 **Notes per changed file, over time.** A smaller change has fewer notes, so compare like with

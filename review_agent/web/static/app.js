@@ -70,7 +70,10 @@ function dot(key) {
 
 // Show one view, and move focus to its heading for keyboard and screen-reader users.
 function view(name, focusId) {
-  for (const id of ["start", "working", "overview", "walk", "ready"]) $(id).hidden = id !== name;
+  for (const id of ["start", "progress", "working", "overview", "walk", "ready"]) $(id).hidden = id !== name;
+  $("progress-link").hidden = !["start", "progress", "ready"].includes(name);
+  if (name === "progress") $("progress-link").setAttribute("aria-current", "page");
+  else $("progress-link").removeAttribute("aria-current");
   $("walk-bar").hidden = name !== "walk";
   $("steps-nav").hidden = name !== "walk";
   window.scrollTo(0, 0);
@@ -102,8 +105,13 @@ async function init() {
   $("next").addEventListener("click", () => answer("got"));
   $("later").addEventListener("click", () => answer("later"));
   $("nope").addEventListener("click", () => answer("nope"));
-  view("start");
-  refreshHistory();
+  if (location.pathname === "/progress") {
+    view("progress", "progress-title");
+    refreshProgress();
+  } else {
+    view("start");
+    refreshHistory();
+  }
 }
 
 // Before a review: is this a git branch, and what does it change? Says so in plain words.
@@ -414,6 +422,51 @@ function finish() {
   parts.push("When you've made your changes, run me again to check them.");
   $("ready-text").textContent = parts.join(" ");
   view("ready", "ready-title");
+}
+
+// What you're getting better at: kinds of problem that came up before and haven't since. Quiet
+// until there are enough reviews of your changes to compare. No scores, ranks or streaks.
+const KIND = {
+  security: "Security",
+  correctness: "Edge cases and logic",
+  reliability: "When things go wrong",
+  performance: "Speed",
+  maintainability: "Code that's easy to change",
+};
+
+async function refreshProgress() {
+  const p = await (await fetch("/api/progress")).json();
+  const found = p.enough && (p.better.length || p.again.length);
+  $("progress-empty").hidden = found;
+  $("better").hidden = $("again").hidden = true;
+  $("progress-note").hidden = !found;
+  if (!p.enough) {
+    $("progress-empty").textContent =
+      `Nothing to show yet. Once you've had ${p.needed} reviews of branch changes, I'll compare your latest ones with the ones before and tell you what stopped coming up. So far: ${p.reviews}.`;
+  } else if (!found) {
+    $("progress-empty").textContent =
+      `Nothing has clearly stopped or kept coming up in your last ${p.recent} reviews. That's normal; I'll keep looking.`;
+  }
+  if (!found) return;
+  const item = (category, said) => {
+    const lesson = (config.lessons || {})[category];
+    const li = el("li", {}, el("strong", {}, KIND[category] || category), el("span", { class: "muted" }, said));
+    if (lesson) {
+      const a = el("a", { href: lesson.link, target: "_blank", rel: "noopener noreferrer" }, `${lesson.title} ↗`);
+      li.append(a);
+    }
+    return li;
+  };
+  const times = (n) => (n === 1 ? "once" : n === 2 ? "twice" : `${n} times`);
+  $("better").hidden = !p.better.length;
+  $("better-list").replaceChildren(...p.better.map((t) =>
+    item(t.category, `Came up ${times(t.earlier)} in your earlier reviews, and not in your last ${p.recent}.`)));
+  $("again").hidden = !p.again.length;
+  $("again-list").replaceChildren(...p.again.map((t) =>
+    item(t.category, `In ${t.recent} of your last ${p.recent} reviews. The idea behind it might help:`)));
+  $("progress-note").textContent = config.demo
+    ? `From ${p.reviews} reviews of branch changes in the demo's file, made up by make demo-history. Your real reviews are kept apart.`
+    : `From your ${p.reviews} reviews of branch changes, on this computer. Notes you said weren't a problem don't count.`;
 }
 
 async function refreshHistory() {

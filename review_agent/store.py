@@ -101,7 +101,13 @@ class Store:
         db.execute("PRAGMA foreign_keys = ON")
         return _Transaction(db)
 
-    def save_review(self, result: ReviewResult, folder: str, branch: dict | None = None) -> int:
+    def save_review(
+        self,
+        result: ReviewResult,
+        folder: str,
+        branch: dict | None = None,
+        started_at: str | None = None,
+    ) -> int:
         """Save a finished review with its findings and strengths; its id."""
         b = branch or {}
         with self.connect() as db:
@@ -110,7 +116,7 @@ class Store:
                 " status, summary, cost_usd, turns, duration_ms)"
                 " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
-                    now(),
+                    started_at or now(),
                     folder,
                     b.get("branch"),
                     b.get("base"),
@@ -169,6 +175,27 @@ class Store:
                 " answer = excluded.answer, answered_at = excluded.answered_at",
                 (row[0], answer, now()),
             )
+
+    def branch_history(self) -> list[set[str]]:
+        """The kinds of problem in each finished review of a branch's changes, oldest first.
+
+        Notes answered "Not a problem here" are left out: they were false alarms.
+        """
+        with self.connect() as db:
+            reviews = db.execute(
+                "SELECT id FROM reviews WHERE status = 'ok' AND files_changed > 0"
+                " ORDER BY started_at, id"
+            ).fetchall()
+            found = db.execute(
+                "SELECT f.review_id, f.category FROM findings f"
+                " LEFT JOIN answers a ON a.finding_id = f.id"
+                " WHERE a.answer IS NOT 'nope'"
+            ).fetchall()
+        kinds: dict[int, set[str]] = {review_id: set() for (review_id,) in reviews}
+        for review_id, category in found:
+            if review_id in kinds:
+                kinds[review_id].add(category)
+        return list(kinds.values())
 
     def answers(self, review_id: int) -> dict[int, str]:
         """Your answers in one review, by the note's position."""

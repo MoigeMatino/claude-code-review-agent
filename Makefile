@@ -1,4 +1,4 @@
-.PHONY: install check test lint bench serve demo db demo-db
+.PHONY: install check test lint bench serve demo db demo-db demo-history
 
 install:
 	uv sync
@@ -33,3 +33,8 @@ db:
 
 demo-db:
 	uv run python -m sqlite3 "$$(uv run python -c 'from review_agent.store import default_path; print(default_path(demo=True))')"
+
+# A made-up history of seven reviews, written only to the demo's file, so the demo can show
+# "What you're getting better at". Run it again to reset the sample.
+demo-history:
+	uv run python -m review_agent.sample_history

@@ -537,3 +537,30 @@ def test_the_server_saves_demo_reviews_apart_and_can_save_nothing(tmp_path, monk
     assert server.main(["--no-save"], run_server=run) == 0
     assert not (tmp_path / "review-agent" / "reviews.db").exists()
     assert "Saving nothing" in capsys.readouterr().out
+
+
+# --- What you're getting better at (#32) ---
+
+
+def test_progress_is_quiet_without_saved_reviews(client_for):
+    assert client_for().get("/api/progress").json() == {"enough": False, "reviews": 0, "needed": 5}
+
+
+def test_progress_comes_from_the_saved_reviews(client_for, tmp_path):
+    from review_agent import sample_history
+    from review_agent.store import Store
+
+    store = Store(tmp_path / "demo.db")
+    sample_history.write(store)
+    data = client_for(store=store).get("/api/progress").json()
+    assert (data["enough"], data["reviews"], data["recent"]) == (True, 7, 3)
+    assert data["better"] == [{"category": "security", "earlier": 3, "earlier_of": 4}]
+    assert data["again"] == [{"category": "correctness", "recent": 2, "recent_of": 3}]
+
+
+def test_progress_has_its_own_page(client_for):
+    client = client_for()
+    response = client.get("/progress")
+    assert response.status_code == 200
+    assert 'id="progress-title"' in response.text
+    assert response.text == client.get("/").text  # one page, opened at a different view
