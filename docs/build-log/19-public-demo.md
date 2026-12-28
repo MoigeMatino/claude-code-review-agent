@@ -1,6 +1,6 @@
 # 19: The public demo, with no server
 
-Date: 2026-12-28. Closes #50 once the owner connects it on Vercel.
+Date: 2026-12-28. Closes #50. Live at https://code-review-agent-xi.vercel.app
 
 ## In plain words
 
@@ -52,6 +52,10 @@ attack. The server mode stayed, without its hosting parts, because it's what mak
 - **Checked in a browser:** built the site, served it with the same headers Vercel will send, and
   drove it in headless Chrome: a review with its steps, the walk-through, "Show me more", the next
   note, the checklist, a reopened past review, progress and trust. No errors, nothing blocked.
+
+- **Checked live:** the same headless Chrome walk against the Vercel site: every view works from
+  the recording, the security headers are sent, `/api/...` doesn't exist there (404), and no
+  errors.
 
 ## What I learned
 

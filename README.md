@@ -69,8 +69,9 @@ show whether Opus earns its higher price.
 
 The demo is hosted: a scripted Claude reviewing a sample codebase. Its answers were recorded from
 the real server (`make recording`) and the page replays them, so there's no server behind it: it
-loads instantly and can't spend or read anything. The link goes here once it's live. How and
-why: build log 19.
+loads instantly and can't spend or read anything. How and why: build log 19.
+
+**Try it: https://code-review-agent-xi.vercel.app**
 
 ## The review page
 
