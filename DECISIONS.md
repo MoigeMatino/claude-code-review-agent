@@ -306,3 +306,18 @@ Rejected: a `--public` server on Render's free plan (built first; the first visi
 minutes waits about a minute); the same server on Vercel (its Python functions don't keep a
 running review between requests); Render's paid plan (cost, for answers known in advance);
 hosting real reviews (cost, abuse, strangers' code).
+
+## 025. Demo videos: real runs, or a demo labelled as one
+
+Status: accepted (issue #23, chosen by the owner; replaces "real runs only")
+
+The video is recorded from the public demo, a scripted Claude, by `make video`. The "Demo: no
+Claude, no cost" badge is in every frame and the caption says so. It will be re-recorded from a
+real run once billing works.
+
+Rejected: waiting for billing (no video on the site meanwhile); recording by hand (stale after
+the first change to the page).
+
+**Update to 022, 28 December 2026:** the owner renamed the GitHub repository to `second-look`.
+GitHub redirects the old address, so links from the site and articles still work. The commands,
+the Python package and the data folder keep their names, as before.

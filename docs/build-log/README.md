@@ -36,3 +36,4 @@ In between: the plan, what was done, how it works, how it was checked, and what 
 | 17 | [Keyboard, both themes, phones](17-keyboard-themes-phone.md) | #22 | G, L, N and Esc in the walk-through; every text colour tested at 4.5:1 in both themes |
 | 18 | [The revamp, done](18-revamp-done.md) | — | What's built, what waits on billing (#9 to #15, #41) or ffmpeg (#23), and #20 for later |
 | 19 | [The public demo, with no server](19-public-demo.md) | #50 | The demo's answers recorded from the real server and replayed in the page; static on Vercel; no key, nothing to wake |
+| 20 | [A one-minute video](20-demo-video.md) | #23 | `make video`: Chrome walks the live demo while ffmpeg records; labelled as the scripted demo |

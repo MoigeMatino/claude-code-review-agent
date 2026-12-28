@@ -115,5 +115,5 @@ and phones (#22, build log 17): single keys in the walk-through, contrast checke
 ## The name
 
 "second look" (chosen 28 December, #46): a careful second pair of eyes before you open a pull
-request. It sets the right expectation: helpful, and not the final word. The repository and
-commands keep the first name, the Claude code review agent.
+request. It sets the right expectation: helpful, and not the final word. The repository is
+`second-look` too; the commands keep the first name, `review-agent`.

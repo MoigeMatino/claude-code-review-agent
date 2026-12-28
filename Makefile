@@ -1,4 +1,4 @@
-.PHONY: install check test lint bench serve demo db demo-db demo-history recording static-site
+.PHONY: install check test lint bench serve demo db demo-db demo-history recording static-site video
 
 install:
 	uv sync
@@ -46,3 +46,8 @@ recording:
 
 static-site:
 	sh scripts/static-site.sh site
+
+# A one-minute video of the public demo, and its poster, into docs/demo/ (#23). Needs Node 22+,
+# google-chrome and ffmpeg. URL=... to record another copy of the page.
+video:
+	node scripts/record-video.mjs $(or $(URL),https://a-second-look.vercel.app/) docs/demo
