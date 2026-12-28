@@ -58,7 +58,7 @@ are measurable, so measure them.
 | --- | --- | --- |
 | Planted bugs | 15 | correctness 4, security 5, reliability 3, performance 3 |
 | Codebases | 4 | 3 with bugs, 1 clean |
-| Tests | 219 | all against a fake Claude, so free |
+| Tests | 237 | all against a fake Claude, so free |
 | Cost cap per review | $0.50 | default, adjustable |
 | Bugs caught | **not measured yet** | needs API billing (#10) |
 | False alarms | **not measured yet** | needs API billing (#10) |

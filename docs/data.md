@@ -24,7 +24,7 @@ your real reviews.
 ## The tables
 
 ```
-reviews    one row per finished review: when, which folder and branch, model, cost, summary
+reviews    one row per finished review: when, which folder and branch, model, cost, cap, summary
 findings   one row per note: file, line, severity, category, confidence, the words, the fix
 strengths  what was done well, by review
 answers    your latest answer to each note: got (Got it), later (Later), nope (Not a problem here)
