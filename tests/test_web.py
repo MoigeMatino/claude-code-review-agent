@@ -374,3 +374,81 @@ def test_the_demo_fixes_replace_real_lines_and_keep_their_indentation():
         assert before != after
         indent = len(before[0]) - len(before[0].lstrip())
         assert len(after[0]) - len(after[0].lstrip()) == indent
+
+
+# --- Review the change, not the folder (#37) ---
+
+
+def branch_repo(root):
+    from tests.test_changes import run, write
+
+    run(root, "init", "-q", "-b", "main")
+    write(root, "shop/cart.py")
+    write(root, "shop/money.py")
+    run(root, "add", ".")
+    run(root, "commit", "-q", "-m", "start")
+    run(root, "checkout", "-q", "-b", "invoice-coupons")
+    write(root, "shop/cart.py", "x = 2\n")
+    return root
+
+
+def inspect(client, path, base=None, **headers):
+    return client.post("/api/inspect", json={"path": str(path), "base": base}, headers=headers)
+
+
+def test_inspect_says_what_the_branch_changes(client_for, tmp_path):
+    data = inspect(client_for(), branch_repo(tmp_path)).json()
+    assert data["repo"] is True
+    assert (data["branch"], data["base"], data["files"], data["count"]) == (
+        "invoice-coupons",
+        "main",
+        ["shop/cart.py"],
+        1,
+    )
+
+
+def test_inspect_says_when_a_folder_isnt_a_repository(client_for, tmp_path):
+    assert inspect(client_for(), tmp_path).json() == {"repo": False}
+
+
+def test_inspect_refuses_an_unknown_base_and_a_missing_folder(client_for, tmp_path):
+    client = client_for()
+    response = inspect(client, branch_repo(tmp_path), base="nope")
+    assert (response.status_code, response.json()["detail"]) == (
+        400,
+        "There's no branch called nope here.",
+    )
+    assert inspect(client, tmp_path / "missing").status_code == 400
+
+
+def test_another_site_cannot_inspect_a_folder(client_for, tmp_path):
+    response = inspect(client_for(), tmp_path, origin="https://evil.example")
+    assert response.status_code == 403
+
+
+def test_a_review_of_the_changes_gets_only_the_changed_files(client_for, tmp_path):
+    fn = fake_review()
+    client = client_for(fn)
+    root = branch_repo(tmp_path)
+    job = client.post("/api/reviews", json={"path": str(root), "cap_usd": 0.5}).json()
+    events(client, job["id"])
+    assert fn.calls[0]["files"] == ["shop/cart.py"]
+    assert job["branch"]["branch"] == "invoice-coupons"
+
+
+def test_a_review_of_the_whole_folder_gets_no_file_list(client_for, tmp_path):
+    fn = fake_review()
+    client = client_for(fn)
+    root = branch_repo(tmp_path)
+    body = {"path": str(root), "cap_usd": 0.5, "scope": "folder"}
+    job = client.post("/api/reviews", json=body).json()
+    events(client, job["id"])
+    assert fn.calls[0]["files"] is None and job["branch"] is None
+
+
+def test_with_no_changes_the_whole_folder_is_reviewed(client_for, tmp_path):
+    fn = fake_review()
+    client = client_for(fn)
+    job = start(client, tmp_path).json()  # not a repository
+    events(client, job["id"])
+    assert fn.calls[0]["files"] is None

@@ -96,6 +96,7 @@ async def review(
     budget_usd: float = DEFAULT_BUDGET_USD,
     max_turns: int = DEFAULT_MAX_TURNS,
     focus: str | None = None,
+    files: list[str] | None = None,
     on_progress: Callable[[str], None] | None = None,
     query_fn: QueryFn = query,
 ) -> ReviewResult:
@@ -106,7 +107,7 @@ async def review(
     options = build_options(root, model, budget_usd, max_turns, refused)
     final: ResultMessage | None = None
     try:
-        async for message in query_fn(prompt=task_prompt(focus), options=options):
+        async for message in query_fn(prompt=task_prompt(focus, files), options=options):
             if isinstance(message, AssistantMessage) and on_progress:
                 for block in message.content:
                     if isinstance(block, ToolUseBlock):

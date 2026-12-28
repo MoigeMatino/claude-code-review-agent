@@ -31,6 +31,18 @@
       <label for="path">Folder</label>
       <input id="path" name="path" autocomplete="off" spellcheck="false"
              placeholder="~/code/my-project" aria-describedby="path-error" required>
+      <div id="scope" class="scope" aria-live="polite">
+        <p id="scope-note" class="scope-note" hidden></p>
+        <fieldset id="scope-pick" hidden>
+          <legend class="sr">What to review</legend>
+          <label class="opt"><input type="radio" name="scope" value="changes" checked>
+            <span>What this branch changes: <span id="scope-branch" class="mono"></span> →
+              <select id="base" aria-label="Compare with"></select> ·
+              <span id="scope-count"></span></span></label>
+          <label class="opt"><input type="radio" name="scope" value="folder">
+            <span>The whole folder</span></label>
+        </fieldset>
+      </div>
       <div class="row">
         <div>
           <label for="cap">Stop if it would cost more than</label>

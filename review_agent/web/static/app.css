@@ -73,6 +73,12 @@ main { padding: 40px 28px 120px; }
 .ask label { display: block; font-size: .9rem; color: var(--muted); margin: 0 0 6px; }
 .ask input { font-size: 15px; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--text); }
 #path { width: 100%; }
+.scope-note { margin: 10px 0 0; color: var(--muted); font-size: .93rem; }
+#scope-pick { border: 0; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.opt { display: flex; align-items: center; gap: 10px; font-size: .95rem; color: var(--text) !important; margin: 0 !important; cursor: pointer; }
+.opt input { accent-color: var(--teal); width: 16px; height: 16px; flex: none; }
+.opt .mono { white-space: nowrap; font-size: .9em; background: var(--sunk); border-radius: 6px; padding: 1px 6px; }
+#base { font: .9em "IBM Plex Mono", monospace; padding: 2px 6px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--text); }
 .ask .row { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-top: 16px; }
 .cap { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
 #cap { width: 100px; }

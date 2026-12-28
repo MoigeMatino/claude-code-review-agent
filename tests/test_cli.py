@@ -68,6 +68,7 @@ def test_flags_reach_the_review(capsys):
         "budget_usd": 0.2,
         "max_turns": 9,
         "focus": "auth",
+        "files": None,  # the whole folder unless --changes
         "on_progress": None,
     }
 
@@ -83,3 +84,36 @@ def test_prints_a_fix_given_as_code(capsys):
 def test_a_fix_in_words_only_prints_no_code(capsys):
     main(["."], review_fn=fake_review(reviewed()))
     assert "Try this instead" not in capsys.readouterr().out
+
+
+def test_changes_outside_git_reviews_the_whole_folder(capsys, tmp_path):
+    main([str(tmp_path), "--changes"], review_fn=fake_review(reviewed()))
+    assert fake_review.kwargs["files"] is None
+    assert "Not a git repository: reviewing the whole folder." in capsys.readouterr().err
+
+
+def test_changes_on_a_branch_reviews_only_those_files(capsys, tmp_path):
+    from tests.test_changes import run, write
+
+    run(tmp_path, "init", "-q", "-b", "main")
+    write(tmp_path, "a.py")
+    run(tmp_path, "add", ".")
+    run(tmp_path, "commit", "-q", "-m", "start")
+    run(tmp_path, "checkout", "-q", "-b", "feature")
+    write(tmp_path, "b.py")
+    main([str(tmp_path), "--changes"], review_fn=fake_review(reviewed()))
+    assert fake_review.kwargs["files"] == ["b.py"]
+    assert "feature → main · 1 files" in capsys.readouterr().err
+
+
+def test_an_unknown_base_stops_before_any_review(capsys, tmp_path):
+    from tests.test_changes import run, write
+
+    run(tmp_path, "init", "-q", "-b", "main")
+    write(tmp_path, "a.py")
+    run(tmp_path, "add", ".")
+    run(tmp_path, "commit", "-q", "-m", "start")
+    fake_review.kwargs = None
+    assert main([str(tmp_path), "--base", "nope"], review_fn=fake_review(reviewed())) == 2
+    assert fake_review.kwargs is None
+    assert "There's no branch called nope here." in capsys.readouterr().err

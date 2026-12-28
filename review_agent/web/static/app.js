@@ -88,6 +88,13 @@ async function init() {
     $("path").value = config.suggested_path;
   }
   $("ask").addEventListener("submit", start);
+  let pause;
+  $("path").addEventListener("input", () => {
+    clearTimeout(pause);
+    pause = setTimeout(() => inspectFolder(), 400);
+  });
+  $("base").addEventListener("change", () => inspectFolder($("base").value));
+  if ($("path").value) inspectFolder();
   for (const b of document.querySelectorAll(".again")) b.addEventListener("click", startAgain);
   $("begin").addEventListener("click", () => open(firstOpen()));
   $("to-overview").addEventListener("click", overview);
@@ -97,6 +104,40 @@ async function init() {
   $("nope").addEventListener("click", () => answer("nope"));
   view("start");
   refreshHistory();
+}
+
+// Before a review: is this a git branch, and what does it change? Says so in plain words.
+let inspected = 0;
+async function inspectFolder(base = null) {
+  const token = ++inspected;
+  const path = $("path").value.trim();
+  const note = (text) => {
+    $("scope-pick").hidden = true;
+    $("scope-note").textContent = text;
+    $("scope-note").hidden = !text;
+  };
+  if (!path) return note("");
+  const res = await fetch("/api/inspect", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ path, base }),
+  });
+  const data = await res.json();
+  if (token !== inspected) return; // the path changed while we asked
+  if (!res.ok) return note(res.status === 400 && /branch/.test(data.detail) ? data.detail : "");
+  if (!data.repo) return note("This folder isn't a git repository, so I'll look at all of it.");
+  if (!data.base) return note("I couldn't find a main or master branch to compare with, so I'll look at the whole folder.");
+  if (!data.count) return note(`No changes on ${data.branch} against ${data.base}, so I'll look at the whole folder.`);
+  $("scope-branch").textContent = data.branch;
+  $("base").replaceChildren(...data.bases.filter((b) => b !== data.branch || b === data.base)
+    .map((b) => {
+      const o = el("option", { value: b }, b);
+      o.selected = b === data.base;
+      return o;
+    }));
+  $("scope-count").textContent = `${data.count} ${data.count === 1 ? "file" : "files"}`;
+  $("scope-note").hidden = true;
+  $("scope-pick").hidden = false;
 }
 
 function startAgain() {
@@ -119,7 +160,12 @@ async function start(event) {
   const response = await fetch("/api/reviews", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ path, cap_usd: cap }),
+    body: JSON.stringify({
+      path,
+      cap_usd: cap,
+      scope: !$("scope-pick").hidden && $("ask").elements.scope.value === "changes" ? "changes" : "folder",
+      base: $("scope-pick").hidden ? null : $("base").value,
+    }),
   });
   const data = await response.json();
   $("go").disabled = false;
@@ -130,8 +176,15 @@ async function start(event) {
   watch(data);
 }
 
+function where(job) {
+  return job.branch
+    ? [chip(`${job.branch.branch} → ${job.branch.base}`, "mono"), chip(`${job.branch.count} ${job.branch.count === 1 ? "file" : "files"}`)]
+    : [chip(short(job.path), "mono")];
+}
+
 function watch(job) {
-  $("context").replaceChildren(chip(short(job.path), "mono"), chip(`stops at ${money(job.cap_usd)}`));
+  $("context").replaceChildren(...where(job), chip(`stops at ${money(job.cap_usd)}`));
+  $("working-title").textContent = job.branch ? "I'm reading your changes…" : "I'm reading your code…";
   const steps = $("steps");
   steps.replaceChildren(el("li", { class: "now" }, "Getting started"));
   view("working", "working-title");
@@ -150,8 +203,7 @@ function watch(job) {
 
 function received(r, job) {
   const secs = (r.duration_ms / 1000).toFixed(0);
-  $("context").replaceChildren(chip(short(job.path), "mono"),
-    chip(`${r.turns} steps · ${secs} s · ${money(r.cost_usd)}`));
+  $("context").replaceChildren(...where(job), chip(`${r.turns} steps · ${secs} s · ${money(r.cost_usd)}`));
   $("sign").textContent =
     `Reviewed by ${r.model || config.model} in ${secs} seconds, for ${money(r.cost_usd)} of your ${money(job.cap_usd)} cap.` +
     (r.refused_calls.length ? ` ${count(r.refused_calls.length, "step was", "steps were")} refused by the guard.` : "");
@@ -352,7 +404,8 @@ async function refreshHistory() {
     let state = "still running";
     if (j.status === "ok") state = j.findings ? `${count(j.findings, "thing", "things")} to look at` : "good to go";
     else if (j.status !== "running") state = j.status === "over_budget" ? `stopped at the ${money(j.cap_usd)} cap` : "didn't finish";
-    return el("li", {}, el("span", { class: "mono" }, short(j.path)), el("span", { class: "muted" }, lower(state)));
+    const name = j.branch ? `${short(j.path)} · ${j.branch.branch}` : short(j.path);
+    return el("li", {}, el("span", { class: "mono" }, name), el("span", { class: "muted" }, lower(state)));
   }));
 }
 

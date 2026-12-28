@@ -24,6 +24,19 @@ trust.
 """
 
 
-def task_prompt(focus: str | None) -> str:
-    base = "Review the codebase in the current directory."
-    return f"{base} Focus: {focus}" if focus else base
+def task_prompt(focus: str | None, files: list[str] | None = None) -> str:
+    """What to review: the whole codebase, or the files a branch changes."""
+    if files:
+        # A file name could hold anything, so names with control characters are left out.
+        listed = [f for f in files if f.isprintable()]
+        base = (
+            "Review the changes on this branch, before its pull request. These files changed "
+            "(paths relative to the current directory):\n"
+            + "\n".join(f"- {f}" for f in listed)
+            + "\nReview those files. Read other files only when you need them to understand the "
+            "change. Report problems in the changed files; a problem elsewhere counts only if "
+            "this change causes it."
+        )
+    else:
+        base = "Review the codebase in the current directory."
+    return f"{base}\nFocus: {focus}" if focus else base
