@@ -13,6 +13,10 @@ Safety, because this server can start reviews that cost money and read local fol
   diff) switched off, to find what a branch changes;
 - it shows code only from files a finished review cited, inside the reviewed folder, under the
   same rules as the agent's own guard. Browsers don't let another site read these answers.
+
+With --public (the hosted demo, #50) it listens on the network, but only as the demo: a
+scripted Claude, no API key, and every review is of the sample codebase whatever path is sent.
+No git runs, nothing a visitor does is saved, and only a few reviews run at once.
 """
 
 from __future__ import annotations
@@ -21,12 +25,15 @@ import argparse
 import asyncio
 import itertools
 import json
+import os
 import sqlite3
 import sys
+import tempfile
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal
+from urllib.parse import urlsplit
 
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, PlainTextResponse, StreamingResponse
@@ -44,6 +51,7 @@ from ..freeze import BENCH
 from ..guard import check_tool_call
 from ..lessons import LESSONS
 from ..progress import progress
+from ..sample_history import write as write_sample_history
 from ..store import ANSWERS, Store, StoreError, default_path, now
 from ..trust import trust
 
@@ -54,6 +62,9 @@ MIN_CAP, MAX_CAP = 0.05, 5.00
 LOCAL_HOSTS = ["127.0.0.1", "localhost"]
 MAX_AROUND = 200  # lines either side of the cited line
 MAX_FILE_BYTES = 1_000_000
+SAMPLE = BENCH / "codebases" / "invoicing"  # the one folder the public demo reviews
+MAX_RUNNING = 10  # public demo: reviews running at once
+MAX_JOBS = 200  # public demo: reviews kept in memory; the oldest finished ones are forgotten
 
 
 class ReviewRequest(BaseModel):
@@ -110,13 +121,17 @@ def create_app(
     model: str = DEFAULT_MODEL,
     store: Store | None = None,
     reports: Path = REPORTS,
+    public: bool = False,
+    public_hosts: Sequence[str] = (),
 ) -> FastAPI:
     """The app. `review_fn` is injected so tests (and demo mode) never call Claude.
 
-    With no `store`, nothing is saved.
+    With no `store`, nothing is saved. `public` is the hosted demo: always demo mode, always the
+    sample codebase, and the store (the made-up history) is only read.
     """
+    demo = demo or public
     app = FastAPI(title="second look", docs_url=None, redoc_url=None, openapi_url=None)
-    app.add_middleware(TrustedHostMiddleware, allowed_hosts=LOCAL_HOSTS)
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=[*LOCAL_HOSTS, *public_hosts])
     jobs: dict[int, Job] = {}
     ids = itertools.count(1)
     tasks: set[asyncio.Task] = set()  # keep a reference so running reviews aren't collected
@@ -142,7 +157,7 @@ def create_app(
             )
         except Exception as exc:  # never leave a page waiting on a review that died
             job.result = ReviewResult(status="error", error=f"{type(exc).__name__}: {exc}")
-        if store:
+        if store and not public:
             try:
                 job.saved_id = await asyncio.to_thread(
                     store.save_review,
@@ -162,10 +177,15 @@ def create_app(
     async def page() -> FileResponse:
         return FileResponse(STATIC / "index.html")
 
+    @app.get("/health")
+    async def health() -> dict:
+        return {"ok": True}
+
     @app.get("/api/config")
     async def config() -> dict:
         return {
             "demo": demo,
+            "public": public,
             "model": DEMO_MODEL if demo else model,
             "default_cap_usd": DEFAULT_BUDGET_USD,
             "min_cap_usd": MIN_CAP,
@@ -181,11 +201,20 @@ def create_app(
     async def start(body: ReviewRequest) -> dict:
         if not MIN_CAP <= body.cap_usd <= MAX_CAP:
             raise HTTPException(400, f"The cap must be between ${MIN_CAP:.2f} and ${MAX_CAP:.2f}.")
-        folder = Path(body.path).expanduser()
+        if public:
+            # Never a visitor's path: the sample, the whole folder, no git.
+            if sum(1 for j in jobs.values() if j.result is None) >= MAX_RUNNING:
+                raise HTTPException(
+                    503, "A lot of people are trying it right now. Try again in a minute."
+                )
+            folder, scope = SAMPLE, "folder"
+            forget_old(jobs)
+        else:
+            folder, scope = Path(body.path).expanduser(), body.scope
         if not folder.is_dir():
             raise HTTPException(400, f"There's no folder at {body.path}.")
         job = Job(next(ids), str(folder.resolve()), body.cap_usd)
-        if body.scope == "changes":
+        if scope == "changes":
             branch = await asyncio.to_thread(read_changes, folder, body.base)
             if branch and branch["files"]:
                 job.branch = branch
@@ -198,6 +227,8 @@ def create_app(
     # What the folder's branch changes, so the page can say so before a review starts.
     @app.post("/api/inspect", dependencies=[Depends(check_same_origin)])
     async def inspect(body: InspectRequest) -> dict:
+        if public:
+            return {"repo": False}  # no git on a visitor's say-so
         folder = Path(body.path).expanduser()
         if not folder.is_dir():
             raise HTTPException(400, f"There's no folder at {body.path}.")
@@ -303,6 +334,8 @@ def create_app(
     @app.put("/api/reviews/{job_id}/answers/{position}", dependencies=[Depends(check_same_origin)])
     async def answer(job_id: int, position: int, body: AnswerRequest) -> dict:
         job = jobs.get(job_id)
+        if public and job:
+            return {"saved": False}  # visitors share the demo; nothing they do is kept
         if not job or job.saved_id is None:
             raise HTTPException(404, "This review isn't saved, so answers can't be either.")
         try:
@@ -324,6 +357,15 @@ def create_app(
 
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
     return app
+
+
+def forget_old(jobs: dict[int, Job]) -> None:
+    """Keep at most MAX_JOBS reviews in memory, forgetting the oldest finished ones."""
+    for job_id in sorted(jobs):
+        if len(jobs) < MAX_JOBS:
+            return
+        if jobs[job_id].result is not None:
+            del jobs[job_id]
 
 
 def excerpt(root: Path, file: str, line: int, around: int = 3, span: int = 1) -> dict:
@@ -372,8 +414,10 @@ def check_same_origin(request: Request) -> None:
     """Refuse anything a web page on another site could send: forms and foreign origins."""
     if request.headers.get("content-type", "").split(";")[0].strip() != "application/json":
         raise HTTPException(415, "Send JSON.")
+    # Host names only: behind the hosted demo's HTTPS proxy the server itself sees plain http,
+    # and trusting forwarded headers to say otherwise would let a client make them up.
     origin = request.headers.get("origin")
-    if origin and origin != f"{request.url.scheme}://{request.headers.get('host')}":
+    if origin and urlsplit(origin).netloc != request.headers.get("host"):
         raise HTTPException(403, "Reviews can only be started from this page.")
 
 
@@ -393,7 +437,14 @@ def main(argv: Sequence[str] | None = None, run_server=None) -> int:
     parser.add_argument(
         "--reports", type=Path, default=REPORTS, help="where the benchmark reports are"
     )
+    parser.add_argument(
+        "--public",
+        action="store_true",
+        help="the hosted demo: listens on the network, sample codebase only, saves nothing",
+    )
     args = parser.parse_args(argv)
+    if args.public:
+        return serve_public(args, run_server)
     store = None
     if not args.no_save:
         try:
@@ -415,4 +466,24 @@ def main(argv: Sequence[str] | None = None, run_server=None) -> int:
 
         run_server = uvicorn.run
     run_server(app, host=HOST, port=args.port, log_level="warning")
+    return 0
+
+
+def serve_public(args, run_server=None) -> int:
+    """The hosted demo (#50). Render sets PORT and RENDER_EXTERNAL_HOSTNAME; no API key exists."""
+    port = int(os.environ.get("PORT", args.port))
+    hosts = [h for h in os.environ.get("SECOND_LOOK_HOSTS", "").split(",") if h.strip()]
+    if os.environ.get("RENDER_EXTERNAL_HOSTNAME"):
+        hosts.append(os.environ["RENDER_EXTERNAL_HOSTNAME"])
+    # The made-up history, in a throwaway file, so "Your progress" has something to show.
+    store = Store(Path(tempfile.mkdtemp(prefix="second-look-")) / "demo.db")
+    write_sample_history(store)
+    app = create_app(public=True, store=store, reports=args.reports, public_hosts=hosts)
+    print(f"Public demo on port {port} for {', '.join([*LOCAL_HOSTS, *hosts])}.")
+    if run_server is None:
+        import uvicorn
+
+        run_server = uvicorn.run
+    # No proxy headers: nothing here needs the client's address or scheme (see check_same_origin).
+    run_server(app, host="0.0.0.0", port=port, log_level="warning", proxy_headers=False)
     return 0

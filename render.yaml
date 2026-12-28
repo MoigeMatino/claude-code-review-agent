@@ -1,0 +1,14 @@
+# Render Blueprint for the public demo of second look (#50, build log 19).
+# Render reads this file when the repository is connected as a Blueprint. Changing it in git
+# changes the service; settings made only in the dashboard are not recorded anywhere.
+#
+# There is deliberately no ANTHROPIC_API_KEY: the demo uses a scripted Claude and can't spend.
+services:
+  - type: web
+    name: second-look
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free            # sleeps after 15 idle minutes; the first visit after that takes ~a minute
+    region: frankfurt
+    healthCheckPath: /health
+    autoDeployTrigger: checksPass   # deploy a new commit on main only after CI passes

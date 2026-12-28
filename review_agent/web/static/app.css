@@ -67,6 +67,7 @@ main { padding: 40px 28px 120px; }
 .view.narrow { max-width: 780px; }
 .lead { color: var(--muted); margin: 8px 0 22px; }
 .demo-note { background: var(--worth-soft); color: var(--text); border-radius: 12px; padding: 12px 16px; margin: 0 0 26px; font-size: .95rem; }
+.demo-note a { color: var(--teal); font-weight: 600; text-underline-offset: 3px; }
 #start h1 { margin-bottom: 18px; }
 
 .ask { padding: 22px; }
