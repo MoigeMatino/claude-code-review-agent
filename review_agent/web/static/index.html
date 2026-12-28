@@ -91,9 +91,14 @@
   <!-- How much to trust the reviewer: the benchmark, in plain words. -->
   <section id="trust" class="view narrow" hidden aria-labelledby="trust-title">
     <h1 id="trust-title" tabindex="-1">How much should you trust me?</h1>
-    <p class="lead">I'm tested on code with bugs planted on purpose, where the right answers are
-      known and kept where I can't read them. Here's what those tests found.</p>
+    <p class="lead">An honest answer, from a test where the right answers are known.</p>
     <div id="trust-body"></div>
+    <div class="card trust-how">
+      <h2>How I'm tested</h2>
+      <p id="test-what"></p>
+      <p>This is how AI tools are usually checked: on cases where you already know the answer, kept
+        where the tool can't see it, scored by rules fixed before the test.</p>
+    </div>
     <div class="card trust-close">
       <h2>In short</h2>
       <p>I can miss things, and I can be wrong. Treat me as a careful colleague, not the final word:

@@ -515,41 +515,85 @@ async function refreshProgress() {
     : `From your ${p.reviews} reviews of branch changes, on this computer. Notes you said weren't a problem don't count.`;
 }
 
-// How far to trust me: every number exactly as the benchmark report files have it.
-const listed = (ns) => (ns.length < 2 ? `${ns[0] ?? 0}` : `${ns.slice(0, -1).join(", ")} and ${ns.at(-1)}`);
+// How far to trust me: what the benchmark found, in plain words first, then the exact numbers.
+// Every figure is a run's own number or the lowest and highest of the runs; nothing is averaged.
 const dateOf = (iso) => new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
+const span = (ns) => {
+  const lo = Math.min(...ns), hi = Math.max(...ns);
+  if (lo === hi) return `${lo}`;
+  return hi - lo === 1 ? `${lo} or ${hi}` : `${lo} to ${hi}`;
+};
+const timesRun = (n) => (n === 1 ? "once" : n === 2 ? "twice" : `${WORDS[n]?.toLowerCase() || n} times`);
+
+function point(lead, why) {
+  return el("li", {}, el("strong", {}, lead), el("span", {}, why));
+}
+
+function results(m) {
+  const r = m.latest;
+  const missed = r.caught.map((c) => r.planted - c);
+  const most = Math.max(...r.false_alarms);
+  const unfinished = r.unfinished.reduce((a, b) => a + b, 0);
+  const several = r.runs > 1;
+  const card = el("div", { class: "card trust-card" },
+    el("h2", { class: "headline" }, `I caught ${span(r.caught)} of the ${r.planted} bugs planted in my test code.`),
+    el("p", { class: "muted-line" },
+      `Tested with ${m.model} on ${dateOf(r.started)}. ` +
+      (several ? `I was run ${timesRun(r.runs)}, because I don't answer exactly the same way each time, so you see the lowest and highest.` : "I was run once.")));
+
+  const points = [
+    point(`I missed ${span(missed)}.`,
+      "So when I say your code looks fine, that's a good sign, not a guarantee."),
+    point(`I named the kind of problem right ${span(r.labelled_right)} times.`,
+      "Finding a bug isn't enough: calling it a security hole rather than a small slip is what tells you how urgent it is."),
+    point(most === 0 ? "On code with nothing wrong, I raised no false alarms." : `On code with nothing wrong, I raised at most ${most === 1 ? "one false alarm" : `${most} false alarms`}.`,
+      "A false alarm is a warning about code that's fine. Each one costs you time, and too many teach you to ignore me."),
+    point(`${span(r.unmatched)} other things I flagged haven't been checked by a person yet.`,
+      "They may be real problems the test didn't plant, or my mistakes. Until someone checks, they count as neither."),
+  ];
+  if (unfinished) {
+    points.push(point(`${unfinished === 1 ? "One review" : `${unfinished} reviews`} didn't finish.`,
+      "An unfinished review shows nothing rather than a half answer, so its bugs count as missed. My real catch rate may be a little higher than above."));
+  }
+  points.push(point(`A review costs about $${r.cost_per_review_usd.toFixed(2)}.`,
+    `That's the test's total of $${r.cost_usd.toFixed(2)} for ${r.reviews} reviews, divided evenly.`));
+  card.append(el("ul", { class: "points" }, ...points));
+
+  if (m.earlier.length) {
+    card.append(el("p", { class: "earlier-line" }, "Earlier: " + m.earlier.map((e) =>
+      `on ${dateOf(e.started)} I caught ${span(e.caught)} of ${e.planted}`).join("; ") + "."));
+  }
+
+  // The exact numbers, run by run, as the report file has them.
+  const head = ["Run", "Caught", "Named right", "False alarms", "Not yet checked", "Didn't finish"];
+  const table = el("table", { class: "runs" },
+    el("thead", {}, el("tr", {}, ...head.map((h) => el("th", { scope: "col" }, h)))),
+    el("tbody", {}, ...r.caught.map((_, i) => el("tr", {},
+      el("th", { scope: "row" }, `${i + 1}`),
+      el("td", {}, `${r.caught[i]} of ${r.planted}`),
+      el("td", {}, `${r.labelled_right[i]}`),
+      el("td", {}, `${r.false_alarms[i]}`),
+      el("td", {}, `${r.unmatched[i]}`),
+      el("td", {}, `${r.unfinished[i]}`)))));
+  card.append(el("details", { class: "exact" },
+    el("summary", {}, "The exact numbers, run by run"),
+    el("div", { class: "table-wrap" }, table),
+    el("p", { class: "muted-line" }, `From ${r.file}.`)));
+  return card;
+}
 
 async function refreshTrust() {
   const t = await (await fetch("/api/trust")).json();
   const b = t.benchmark;
+  $("test-what").textContent =
+    `Someone wrote ${b.codebases.length + b.clean.length} small programs and hid ${b.bugs} bugs in ${b.codebases.length} of them on purpose, writing down where each one is. I review them without seeing that list. Then a script compares what I found with it: a finding counts as a catch if it points at the right file, within 3 lines of the bug. One program has nothing wrong with it, so anything I flag there is a false alarm.`;
   const body = [];
   if (!t.measured) {
     body.push(el("div", { class: "card trust-card" },
-      el("h2", {}, "Not measured yet"),
-      el("p", {}, `The test set is ready: ${b.bugs} bugs planted in ${b.codebases.length} small codebases (${b.codebases.join(", ")}), and ${b.clean.length === 1 ? "one codebase" : `${b.clean.length} codebases`} with nothing wrong (${b.clean.join(", ")}), to count false alarms. I haven't been run against it yet, because each run costs money. Until I am, there's no number to give you, and I won't make one up.`)));
+      el("h2", { class: "headline" }, "Not measured yet."),
+      el("p", {}, "The test is ready, but I haven't been run against it, because each run costs money. Until I am, there's no number to give you, and I won't make one up.")));
   }
-  for (const m of t.models) {
-    const r = m.latest;
-    const per = r.runs === 1 ? "" : " (one number per run)";
-    const rows = [
-      ["Caught", `${listed(r.caught)} of ${r.planted} planted bugs${per}`],
-      ["Named the kind of problem right", `${listed(r.labelled_right)} of those`],
-      ["False alarms on the clean codebase", listed(r.false_alarms)],
-      ["Not yet checked by a person", `${listed(r.unmatched)} findings that matched no planted bug: each is either a real extra problem or a false alarm`],
-      ["Cost", `$${r.cost_per_review_usd.toFixed(2)} a review on average ($${r.cost_usd.toFixed(2)} for ${r.reviews} reviews)`],
-    ];
-    if (r.unfinished.some((n) => n)) rows.push(["Didn't finish", `${listed(r.unfinished)} reviews${per}`]);
-    const card = el("div", { class: "card trust-card" },
-      el("h2", {}, m.model),
-      el("p", { class: "muted-line" }, `Tested on ${dateOf(r.started)}, ${r.runs === 1 ? "once" : `${r.runs} runs`} of each codebase.`),
-      el("dl", { class: "facts" }, ...rows.flatMap(([k, v]) => [el("dt", {}, k), el("dd", {}, v)])));
-    if (m.earlier.length) {
-      card.append(el("h3", {}, "Earlier tests"),
-        el("ul", { class: "earlier" }, ...m.earlier.map((e) =>
-          el("li", {}, `${dateOf(e.started)}: caught ${listed(e.caught)} of ${e.planted}; false alarms ${listed(e.false_alarms)}`))));
-    }
-    body.push(card);
-  }
+  for (const m of t.models) body.push(results(m));
   if (t.unreadable.length) {
     body.push(el("p", { class: "muted-line" }, `Couldn't read ${t.unreadable.join(", ")}, so ${t.unreadable.length === 1 ? "it isn't" : "they aren't"} counted here.`));
   }

@@ -94,10 +94,21 @@ main { padding: 40px 28px 120px; }
 .trust-card h2, .trust-close h2 { font-size: 1.05rem; margin: 0 0 6px; }
 .trust-card h3 { font-size: .95rem; margin: 18px 0 6px; }
 .muted-line { color: var(--muted); font-size: .92rem; margin: 0 0 12px; }
-.facts { display: grid; grid-template-columns: minmax(180px, 34%) 1fr; gap: 10px 18px; margin: 0; }
-.facts dt { font-weight: 600; }
-.facts dd { margin: 0; }
-.earlier { margin: 0; padding-left: 18px; color: var(--muted); font-size: .93rem; }
+.trust-card .headline { font-size: 1.25rem; line-height: 1.35; margin: 0 0 6px; }
+.points { list-style: none; margin: 16px 0 0; padding: 0; }
+.points li { display: flex; flex-direction: column; gap: 2px; padding: 12px 0; border-top: 1px solid var(--line); }
+.points li span { color: var(--muted); }
+.earlier-line { margin: 14px 0 0; color: var(--muted); font-size: .93rem; }
+.exact { margin-top: 16px; }
+.exact summary { cursor: pointer; color: var(--teal); font-weight: 600; font-size: .93rem; }
+.exact summary:focus-visible { outline: 2px solid var(--teal); outline-offset: 3px; border-radius: 4px; }
+.table-wrap { overflow-x: auto; margin: 12px 0 8px; }
+.runs { border-collapse: collapse; font-size: .92rem; min-width: 100%; }
+.runs th, .runs td { text-align: left; padding: 6px 12px 6px 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.trust-how { padding: 20px 22px; margin-bottom: 18px; }
+.trust-how h2 { font-size: 1.05rem; margin: 0 0 6px; }
+.trust-how p { margin: 0 0 10px; }
+.trust-how p:last-child { margin: 0; color: var(--muted); }
 .trust-close p { margin: 0 0 10px; }
 .trust-close a { color: var(--teal); font-weight: 600; font-size: .93rem; text-underline-offset: 3px; }
 a.brand { text-decoration: none; }
@@ -236,7 +247,6 @@ a.brand { text-decoration: none; }
   .walk-bar #next { order: -1; flex: 1 1 100%; padding: 13px; }
   .walk-bar #later { margin-left: auto; }
   .history li, .open-saved { flex-direction: column; gap: 0; }
-  .facts { grid-template-columns: 1fr; gap: 2px; }
-  .facts dd { margin-bottom: 10px; }
+
 }
 .trust-card p:last-child { margin-bottom: 0; }

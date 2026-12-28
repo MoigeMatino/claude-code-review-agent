@@ -43,6 +43,24 @@ the final word.
   - the page learning only counts from the answer key;
   - the endpoint and the route.
 
+## A change after the first version
+
+The first version listed each run's numbers side by side ("Caught: 12, 12 and 13 of 15 planted
+bugs (one number per run)"). The owner asked what that meant, which was the answer: the page
+showed data and left the reader to interpret it. It now leads with plain sentences:
+- "I caught 12 or 13 of the 15 bugs planted in my test code";
+- "I missed 2 or 3. So when I say your code looks fine, that's a good sign, not a guarantee";
+- each figure with one line on why it matters.
+
+Each sentence gives the lowest and highest of the runs, so nothing is averaged and every number
+still matches the file. "How I'm tested" explains the method in plain words: known answers, kept
+where the tool can't see them, scored by rules fixed beforehand. That way a junior developer also
+learns how AI tools are evaluated. The exact run-by-run table is still there, folded under "The
+exact numbers, run by run".
+
+Writing it caught a wrong sentence: an unfinished review's bugs do count as missed in the
+benchmark, so the page now says the real catch rate may be a little higher.
+
 ## How it was checked
 
 - `make check`: 245 pass, lint and format clean.
@@ -54,8 +72,11 @@ the final word.
 - **"Not measured yet" is a result.** The temptation on a trust page is to show something. Saying
   what's ready, why it hasn't run and that no number will be invented is more trustworthy than
   any placeholder.
-- **Keep each run's number.** Averaging three runs into 12.3 hides that the reviewer varies.
-  "12, 12 and 13" shows it.
+- **Interpret first, then show the data.** "12, 12 and 13" is accurate and means nothing to a
+  newcomer. "I caught 12 or 13 of 15, so a clean review is a good sign, not a guarantee" is just as
+  accurate, and it says what to do with it. The raw table stays, one click away.
+- **A range, not an average.** "12 or 13" shows that the reviewer varies; "12.3" hides it, and
+  isn't a number any run produced.
 - **Test against what the real producer writes.** The hand-made sample reports could drift from
   the benchmark's format. One test builds a report with the benchmark's own code and reads it.
 - **Name what you can't read.** A broken report file silently skipped would change the numbers
