@@ -251,3 +251,18 @@ file moved to schema version 2 (the cap), migrated in place.
 
 Rejected: building the checklist in the browser (a second copy of the grouping); ticking boxes
 for "Got it" (read is not fixed); a new file per version (people would lose their history).
+
+## 021. The trust page shows each run's numbers from the report files, or "not measured yet"
+
+Status: accepted (issue #21)
+
+`/trust` reads `reports/bench-*.json`. For the newest report of each model it leads with plain
+sentences that give the lowest and highest run ("I caught 12 or 13 of the 15 bugs"; "I missed 2
+or 3"), each with a line on why it matters, and folds the exact run-by-run table underneath. Cost
+per review is the report's total over its reviews, shown beside the total. A "How I'm tested" card
+explains the method. Earlier reports give the trend. With no
+reports it says "Not measured yet" and why. Unreadable reports are named. It always ends by saying
+the reviewer can miss things and be wrong.
+
+Rejected: averages (hide the run-to-run variation); counting unchecked findings as false alarms or
+as catches (neither is known); a placeholder or estimated figure before the first run.

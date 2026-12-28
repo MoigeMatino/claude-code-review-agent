@@ -644,3 +644,22 @@ def test_without_saving_the_history_is_this_sessions(client_for, tmp_path):
     finished_job(client, tmp_path)
     [item] = client.get("/api/history").json()
     assert item["saved_id"] is None and item["status"] == "ok"
+
+
+# --- How far to trust me (#21) ---
+
+
+def test_trust_has_its_own_page_and_says_not_measured_yet(client_for, tmp_path):
+    client = client_for(reports=tmp_path)
+    assert client.get("/trust").status_code == 200
+    data = client.get("/api/trust").json()
+    assert data["measured"] is False and data["benchmark"]["bugs"] == 15
+
+
+def test_trust_reads_the_reports_it_is_given(client_for):
+    from pathlib import Path
+
+    client = client_for(reports=Path(__file__).parent / "fixtures" / "reports")
+    [model] = client.get("/api/trust").json()["models"]
+    assert model["model"] == "sample (made up)"
+    assert model["latest"]["caught"] == [12, 12, 13]

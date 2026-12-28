@@ -1,0 +1,99 @@
+{
+  "model": "sample (made up)",
+  "runs": 3,
+  "started": "2026-12-20T09:00:00+00:00",
+  "commit": "sample",
+  "fingerprints": {},
+  "cap_per_review_usd": 0.5,
+  "cap_total_usd": 10.0,
+  "cost_usd": 1.08,
+  "per_run": [
+    {
+      "run": 1,
+      "caught": 10,
+      "planted": 15,
+      "labelled_right": 9,
+      "duplicates": 0,
+      "unmatched": 5,
+      "false_alarms": 1,
+      "unfinished": 0,
+      "cost_usd": 0.36,
+      "seconds": 120.0
+    },
+    {
+      "run": 2,
+      "caught": 11,
+      "planted": 15,
+      "labelled_right": 10,
+      "duplicates": 0,
+      "unmatched": 4,
+      "false_alarms": 0,
+      "unfinished": 0,
+      "cost_usd": 0.36,
+      "seconds": 120.0
+    },
+    {
+      "run": 3,
+      "caught": 11,
+      "planted": 15,
+      "labelled_right": 10,
+      "duplicates": 0,
+      "unmatched": 4,
+      "false_alarms": 1,
+      "unfinished": 0,
+      "cost_usd": 0.36,
+      "seconds": 120.0
+    }
+  ],
+  "per_bug": [],
+  "reviews": [
+    {
+      "run": 1,
+      "codebase": "filesync"
+    },
+    {
+      "run": 1,
+      "codebase": "invoicing"
+    },
+    {
+      "run": 1,
+      "codebase": "metrics"
+    },
+    {
+      "run": 1,
+      "codebase": "ratelimit"
+    },
+    {
+      "run": 2,
+      "codebase": "filesync"
+    },
+    {
+      "run": 2,
+      "codebase": "invoicing"
+    },
+    {
+      "run": 2,
+      "codebase": "metrics"
+    },
+    {
+      "run": 2,
+      "codebase": "ratelimit"
+    },
+    {
+      "run": 3,
+      "codebase": "filesync"
+    },
+    {
+      "run": 3,
+      "codebase": "invoicing"
+    },
+    {
+      "run": 3,
+      "codebase": "metrics"
+    },
+    {
+      "run": 3,
+      "codebase": "ratelimit"
+    }
+  ]
+}

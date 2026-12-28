@@ -67,10 +67,12 @@ function dot(key) {
 
 // Show one view, and move focus to its heading for keyboard and screen-reader users.
 function view(name, focusId) {
-  for (const id of ["start", "progress", "working", "overview", "walk", "ready"]) $(id).hidden = id !== name;
-  $("progress-link").hidden = !["start", "progress", "ready"].includes(name);
-  if (name === "progress") $("progress-link").setAttribute("aria-current", "page");
-  else $("progress-link").removeAttribute("aria-current");
+  for (const id of ["start", "progress", "trust", "working", "overview", "walk", "ready"]) $(id).hidden = id !== name;
+  $("top-links").hidden = !["start", "progress", "trust", "ready"].includes(name);
+  for (const [page, link] of [["progress", "progress-link"], ["trust", "trust-link"]]) {
+    if (name === page) $(link).setAttribute("aria-current", "page");
+    else $(link).removeAttribute("aria-current");
+  }
   $("walk-bar").hidden = name !== "walk";
   $("steps-nav").hidden = name !== "walk";
   window.scrollTo(0, 0);
@@ -108,6 +110,9 @@ async function init() {
   if (location.pathname === "/progress") {
     view("progress", "progress-title");
     refreshProgress();
+  } else if (location.pathname === "/trust") {
+    view("trust", "trust-title");
+    refreshTrust();
   } else {
     view("start");
     refreshHistory();
@@ -508,6 +513,91 @@ async function refreshProgress() {
   $("progress-note").textContent = config.demo
     ? `From ${p.reviews} reviews of branch changes in the demo's file, made up by make demo-history. Your real reviews are kept apart.`
     : `From your ${p.reviews} reviews of branch changes, on this computer. Notes you said weren't a problem don't count.`;
+}
+
+// How far to trust me: what the benchmark found, in plain words first, then the exact numbers.
+// Every figure is a run's own number or the lowest and highest of the runs; nothing is averaged.
+const dateOf = (iso) => new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
+const span = (ns) => {
+  const lo = Math.min(...ns), hi = Math.max(...ns);
+  if (lo === hi) return `${lo}`;
+  return hi - lo === 1 ? `${lo} or ${hi}` : `${lo} to ${hi}`;
+};
+const timesRun = (n) => (n === 1 ? "once" : n === 2 ? "twice" : `${WORDS[n]?.toLowerCase() || n} times`);
+
+function point(lead, why) {
+  return el("li", {}, el("strong", {}, lead), el("span", {}, why));
+}
+
+function results(m) {
+  const r = m.latest;
+  const missed = r.caught.map((c) => r.planted - c);
+  const most = Math.max(...r.false_alarms);
+  const unfinished = r.unfinished.reduce((a, b) => a + b, 0);
+  const several = r.runs > 1;
+  const card = el("div", { class: "card trust-card" },
+    el("h2", { class: "headline" }, `I caught ${span(r.caught)} of the ${r.planted} bugs planted in my test code.`),
+    el("p", { class: "muted-line" },
+      `Tested with ${m.model} on ${dateOf(r.started)}. ` +
+      (several ? `I was run ${timesRun(r.runs)}, because I don't answer exactly the same way each time, so you see the lowest and highest.` : "I was run once.")));
+
+  const points = [
+    point(`I missed ${span(missed)}.`,
+      "So when I say your code looks fine, that's a good sign, not a guarantee."),
+    point(`I named the kind of problem right ${span(r.labelled_right)} times.`,
+      "Finding a bug isn't enough: calling it a security hole rather than a small slip is what tells you how urgent it is."),
+    point(most === 0 ? "On code with nothing wrong, I raised no false alarms." : `On code with nothing wrong, I raised at most ${most === 1 ? "one false alarm" : `${most} false alarms`}.`,
+      "A false alarm is a warning about code that's fine. Each one costs you time, and too many teach you to ignore me."),
+    point(`${span(r.unmatched)} other things I flagged haven't been checked by a person yet.`,
+      "They may be real problems the test didn't plant, or my mistakes. Until someone checks, they count as neither."),
+  ];
+  if (unfinished) {
+    points.push(point(`${unfinished === 1 ? "One review" : `${unfinished} reviews`} didn't finish.`,
+      "An unfinished review shows nothing rather than a half answer, so its bugs count as missed. My real catch rate may be a little higher than above."));
+  }
+  points.push(point(`A review costs about $${r.cost_per_review_usd.toFixed(2)}.`,
+    `That's the test's total of $${r.cost_usd.toFixed(2)} for ${r.reviews} reviews, divided evenly.`));
+  card.append(el("ul", { class: "points" }, ...points));
+
+  if (m.earlier.length) {
+    card.append(el("p", { class: "earlier-line" }, "Earlier: " + m.earlier.map((e) =>
+      `on ${dateOf(e.started)} I caught ${span(e.caught)} of ${e.planted}`).join("; ") + "."));
+  }
+
+  // The exact numbers, run by run, as the report file has them.
+  const head = ["Run", "Caught", "Named right", "False alarms", "Not yet checked", "Didn't finish"];
+  const table = el("table", { class: "runs" },
+    el("thead", {}, el("tr", {}, ...head.map((h) => el("th", { scope: "col" }, h)))),
+    el("tbody", {}, ...r.caught.map((_, i) => el("tr", {},
+      el("th", { scope: "row" }, `${i + 1}`),
+      el("td", {}, `${r.caught[i]} of ${r.planted}`),
+      el("td", {}, `${r.labelled_right[i]}`),
+      el("td", {}, `${r.false_alarms[i]}`),
+      el("td", {}, `${r.unmatched[i]}`),
+      el("td", {}, `${r.unfinished[i]}`)))));
+  card.append(el("details", { class: "exact" },
+    el("summary", {}, "The exact numbers, run by run"),
+    el("div", { class: "table-wrap" }, table),
+    el("p", { class: "muted-line" }, `From ${r.file}.`)));
+  return card;
+}
+
+async function refreshTrust() {
+  const t = await (await fetch("/api/trust")).json();
+  const b = t.benchmark;
+  $("test-what").textContent =
+    `Someone wrote ${b.codebases.length + b.clean.length} small programs and hid ${b.bugs} bugs in ${b.codebases.length} of them on purpose, writing down where each one is. I review them without seeing that list. Then a script compares what I found with it: a finding counts as a catch if it points at the right file, within 3 lines of the bug. One program has nothing wrong with it, so anything I flag there is a false alarm.`;
+  const body = [];
+  if (!t.measured) {
+    body.push(el("div", { class: "card trust-card" },
+      el("h2", { class: "headline" }, "Not measured yet."),
+      el("p", {}, "The test is ready, but I haven't been run against it, because each run costs money. Until I am, there's no number to give you, and I won't make one up.")));
+  }
+  for (const m of t.models) body.push(results(m));
+  if (t.unreadable.length) {
+    body.push(el("p", { class: "muted-line" }, `Couldn't read ${t.unreadable.join(", ")}, so ${t.unreadable.length === 1 ? "it isn't" : "they aren't"} counted here.`));
+  }
+  $("trust-body").replaceChildren(...body);
 }
 
 // Your recent reviews, saved on this computer; open any of them again. A stopped review says so.
