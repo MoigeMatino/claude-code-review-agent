@@ -1,4 +1,4 @@
-.PHONY: install check test lint bench serve demo db demo-db demo-history
+.PHONY: install check test lint bench serve demo db demo-db demo-history recording static-site
 
 install:
 	uv sync
@@ -38,3 +38,11 @@ demo-db:
 # "What you're getting better at". Run it again to reset the sample.
 demo-history:
 	uv run python -m review_agent.sample_history
+
+# The public demo (#50): record the demo's answers, then build the static page that replays them.
+# Run `make recording` after changing the server or the page's questions; a test says when.
+recording:
+	uv run python -m review_agent.web.record
+
+static-site:
+	sh scripts/static-site.sh site
