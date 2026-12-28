@@ -231,7 +231,9 @@ Status: accepted (issue #32)
 answered "Not a problem here", and says nothing until there are 5. It then compares the last 3 with
 the ones before: a kind of problem seen at least twice before and not since is "getting better";
 one in at least 2 of the last 3 is "still coming up", with its lesson. No scores, ranks or streaks.
-The demo can show it from a made-up history written only to `demo.db`.
+It has its own page (`/progress`, linked from the top bar), not a place on the start page: it's for
+now and then, and the start page asks one question. The demo can show it from a made-up history
+written only to `demo.db`.
 
 Rejected: counting "Got it" answers (they mean read, not fixed); including whole-folder reviews
 (they re-find old code); per-problem titles instead of kinds (the agent words them differently each

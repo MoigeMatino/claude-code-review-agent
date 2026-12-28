@@ -29,4 +29,4 @@ In between: the plan, what was done, how it works, how it was checked, and what 
 | 10 | [Try this instead: the fix as code](10-fix-as-code.md) | #36 | The fix as code when it's small and certain, old lines from disk above the new ones; never scored |
 | 11 | [Review the change, not the folder](11-review-the-branch.md) | #37 | Read-only git finds what the branch changes; the agent starts there; the page says so first |
 | 12 | [Your answers, saved](12-saved-answers.md) | #18 | Reviews and answers in one SQLite file on your computer; `make demo-db` to look inside |
-| 13 | [What you're getting better at](13-getting-better.md) | #32 | Kinds of problem that stopped coming up in your branch reviews; quiet until there are 5; no scores |
+| 13 | [What you're getting better at](13-getting-better.md) | #32 | A "Your progress" page: kinds of problem that stopped coming up in your branch reviews; no scores |

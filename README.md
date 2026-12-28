@@ -80,8 +80,8 @@ Finished reviews and your answers are saved in a SQLite file on this computer. `
 (or `make db` for real reviews) opens it at a SQL prompt; [docs/data.md](docs/data.md) has the
 tables and questions to ask them. `--no-save` saves nothing.
 
-After five reviews of your branches, the start page says what you're getting better at: kinds of
-problem that came up before and haven't since. No scores. `make demo-history` writes a made-up
+After five reviews of your branches, "Your progress" (top right, or `/progress`) says what you're
+getting better at: kinds of problem that came up before and haven't since. No scores. `make demo-history` writes a made-up
 history into the demo's file so you can see it.
 
 ![What you're getting better at](docs/design/serve-demo-progress.png)

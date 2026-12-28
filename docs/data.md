@@ -77,7 +77,7 @@ WHERE r.status = 'ok'
 GROUP BY f.category ORDER BY in_reviews DESC;
 ```
 
-**What you're getting better at, as the page works it out.** For each kind of problem: in how many
+**What you're getting better at, as the "Your progress" page works it out.** For each kind of problem: in how many
 of the earlier branch reviews it came up, and in how many of the last 3. False alarms left out.
 
 ```sql

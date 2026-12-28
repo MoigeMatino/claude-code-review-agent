@@ -141,6 +141,7 @@ def create_app(
         job.add({"type": "done", "result": job.result.to_dict(), "saved": job.saved_id is not None})
 
     @app.get("/")
+    @app.get("/progress")
     async def page() -> FileResponse:
         return FileResponse(STATIC / "index.html")
 

@@ -12,10 +12,11 @@
 <a class="skip" href="#main">Skip to the review</a>
 
 <header class="top">
-  <span class="brand">review <b>agent</b></span>
+  <a class="brand" href="/">review <b>agent</b></a>
   <span class="chip demo" id="demo-badge" hidden>Demo: no Claude, no cost</span>
   <span id="context" class="context"></span>
   <nav id="steps-nav" class="steps-nav" aria-label="Walk-through" hidden></nav>
+  <a id="progress-link" class="top-link" href="/progress" hidden>Your progress</a>
 </header>
 
 <main id="main">
@@ -58,21 +59,30 @@
       <li>It stays on your computer</li>
       <li>I stop at your cap, and say so</li>
     </ul>
-    <section id="progress" class="progress" hidden aria-labelledby="progress-title">
-      <div id="better" hidden>
-        <h2 id="progress-title">What you're getting better at</h2>
-        <ul id="better-list"></ul>
-      </div>
-      <div id="again" hidden>
-        <h2 id="again-title">Still coming up</h2>
-        <ul id="again-list"></ul>
-      </div>
-      <p id="progress-note" class="progress-note"></p>
-    </section>
     <section id="history" class="history" hidden aria-labelledby="history-title">
       <h2 id="history-title">Earlier this session</h2>
       <ul id="history-list"></ul>
     </section>
+  </section>
+
+  <!-- Your progress: its own page, for now and then, not every review. -->
+  <section id="progress" class="view narrow" hidden aria-labelledby="progress-title">
+    <h1 id="progress-title" tabindex="-1">Your progress</h1>
+    <p class="lead">What stopped coming up in your code, and what still does. From your reviews of
+      branch changes, on this computer.</p>
+    <div class="card progress">
+      <p id="progress-empty" class="progress-empty" hidden></p>
+      <div id="better" hidden>
+        <h2>What you're getting better at</h2>
+        <ul id="better-list"></ul>
+      </div>
+      <div id="again" hidden>
+        <h2>Still coming up</h2>
+        <ul id="again-list"></ul>
+      </div>
+      <p id="progress-note" class="progress-note"></p>
+    </div>
+    <p class="back"><a href="/">← Get a review</a></p>
   </section>
 
   <!-- 2. While it works: what it's doing. -->

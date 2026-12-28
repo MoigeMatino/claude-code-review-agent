@@ -556,3 +556,11 @@ def test_progress_comes_from_the_saved_reviews(client_for, tmp_path):
     assert (data["enough"], data["reviews"], data["recent"]) == (True, 7, 3)
     assert data["better"] == [{"category": "security", "earlier": 3, "earlier_of": 4}]
     assert data["again"] == [{"category": "correctness", "recent": 2, "recent_of": 3}]
+
+
+def test_progress_has_its_own_page(client_for):
+    client = client_for()
+    response = client.get("/progress")
+    assert response.status_code == 200
+    assert 'id="progress-title"' in response.text
+    assert response.text == client.get("/").text  # one page, opened at a different view

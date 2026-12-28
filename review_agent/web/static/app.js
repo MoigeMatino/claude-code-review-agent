@@ -70,7 +70,10 @@ function dot(key) {
 
 // Show one view, and move focus to its heading for keyboard and screen-reader users.
 function view(name, focusId) {
-  for (const id of ["start", "working", "overview", "walk", "ready"]) $(id).hidden = id !== name;
+  for (const id of ["start", "progress", "working", "overview", "walk", "ready"]) $(id).hidden = id !== name;
+  $("progress-link").hidden = !["start", "progress", "ready"].includes(name);
+  if (name === "progress") $("progress-link").setAttribute("aria-current", "page");
+  else $("progress-link").removeAttribute("aria-current");
   $("walk-bar").hidden = name !== "walk";
   $("steps-nav").hidden = name !== "walk";
   window.scrollTo(0, 0);
@@ -102,9 +105,13 @@ async function init() {
   $("next").addEventListener("click", () => answer("got"));
   $("later").addEventListener("click", () => answer("later"));
   $("nope").addEventListener("click", () => answer("nope"));
-  view("start");
-  refreshHistory();
-  refreshProgress();
+  if (location.pathname === "/progress") {
+    view("progress", "progress-title");
+    refreshProgress();
+  } else {
+    view("start");
+    refreshHistory();
+  }
 }
 
 // Before a review: is this a git branch, and what does it change? Says so in plain words.
@@ -226,7 +233,6 @@ function received(r, job, saved = false) {
   };
   overview();
   refreshHistory();
-  refreshProgress();
 }
 
 // The ready check: the answer to "am I ready?" first, then what's in the way.
@@ -430,9 +436,18 @@ const KIND = {
 
 async function refreshProgress() {
   const p = await (await fetch("/api/progress")).json();
-  const show = p.enough && (p.better.length || p.again.length);
-  $("progress").hidden = !show;
-  if (!show) return;
+  const found = p.enough && (p.better.length || p.again.length);
+  $("progress-empty").hidden = found;
+  $("better").hidden = $("again").hidden = true;
+  $("progress-note").hidden = !found;
+  if (!p.enough) {
+    $("progress-empty").textContent =
+      `Nothing to show yet. Once you've had ${p.needed} reviews of branch changes, I'll compare your latest ones with the ones before and tell you what stopped coming up. So far: ${p.reviews}.`;
+  } else if (!found) {
+    $("progress-empty").textContent =
+      `Nothing has clearly stopped or kept coming up in your last ${p.recent} reviews. That's normal; I'll keep looking.`;
+  }
+  if (!found) return;
   const item = (category, said) => {
     const lesson = (config.lessons || {})[category];
     const li = el("li", {}, el("strong", {}, KIND[category] || category), el("span", { class: "muted" }, said));
