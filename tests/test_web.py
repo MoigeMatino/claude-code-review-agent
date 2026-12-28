@@ -663,3 +663,11 @@ def test_trust_reads_the_reports_it_is_given(client_for):
     [model] = client.get("/api/trust").json()["models"]
     assert model["model"] == "sample (made up)"
     assert model["latest"]["caught"] == [12, 12, 13]
+
+
+def test_the_page_is_called_second_look(client_for):
+    page = client_for().get("/").text
+    assert "<title>Second look</title>" in page
+    assert "second <b>look</b>" in page
+    # The advice about people doesn't borrow the product's name.
+    assert "a second look from a person" not in page

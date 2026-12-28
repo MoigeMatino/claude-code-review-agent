@@ -96,7 +96,7 @@ class Store:
             version = db.execute("PRAGMA user_version").fetchone()[0]
             if version > SCHEMA_VERSION:
                 raise StoreError(
-                    f"{self.path} was made by a newer version of review agent. Update, or move "
+                    f"{self.path} was made by a newer version of second look. Update, or move "
                     "the file away to start afresh."
                 )
             if version == 0:
