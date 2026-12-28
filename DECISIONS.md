@@ -251,3 +251,16 @@ file moved to schema version 2 (the cap), migrated in place.
 
 Rejected: building the checklist in the browser (a second copy of the grouping); ticking boxes
 for "Got it" (read is not fixed); a new file per version (people would lose their history).
+
+## 021. The trust page shows each run's numbers from the report files, or "not measured yet"
+
+Status: accepted (issue #21)
+
+`/trust` reads `reports/bench-*.json` and shows, for the newest report of each model, every run's
+caught, named-right, false-alarm and unchecked counts as recorded, plus cost per review (the
+report's total over its reviews, shown beside the total). Earlier reports give the trend. With no
+reports it says "Not measured yet" and why. Unreadable reports are named. It always ends by saying
+the reviewer can miss things and be wrong.
+
+Rejected: averages (hide the run-to-run variation); counting unchecked findings as false alarms or
+as catches (neither is known); a placeholder or estimated figure before the first run.

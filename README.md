@@ -76,6 +76,9 @@ problem one at a time, on your own code: what could happen, why, how to fix it, 
 behind it. It runs on this computer only. Who it's for and why it looks this way:
 [docs/product.md](docs/product.md).
 
+"How far to trust me" (top right) shows the benchmark's results exactly as its reports record them.
+Until the first live run, it says "Not measured yet" rather than show a number it doesn't have.
+
 Your recent reviews are listed on the start page and open again as you left them. Any review copies
 as a Markdown checklist, to work through or paste into a pull request description. A review stopped
 by your cap says so everywhere, never "nothing to fix".
@@ -132,6 +135,7 @@ any live run. Results are reported as they come out.
 | `review_agent/web/` | `make serve`: the review page and its server |
 | `review_agent/demo.py` | `make demo`: the scripted Claude behind demo mode |
 | `review_agent/checklist.py` | A review as a Markdown checklist; the groups the page uses too |
+| `review_agent/trust.py` | "How far to trust me": the benchmark reports in plain words, or "not measured yet" |
 | `review_agent/progress.py` | What you're getting better at, from the saved branch reviews |
 | `review_agent/sample_history.py` | A made-up history for the demo (`make demo-history`) |
 | `review_agent/store.py` | Saved reviews and answers: one SQLite file on this computer |

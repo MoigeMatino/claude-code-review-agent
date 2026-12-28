@@ -31,3 +31,4 @@ In between: the plan, what was done, how it works, how it was checked, and what 
 | 12 | [Your answers, saved](12-saved-answers.md) | #18 | Reviews and answers in one SQLite file on your computer; `make demo-db` to look inside |
 | 13 | [What you're getting better at](13-getting-better.md) | #32 | A "Your progress" page: kinds of problem that stopped coming up in your branch reviews; no scores |
 | 14 | [Your recent reviews, and the review as a checklist](14-history-and-checklist.md) | #19 | Reopen saved reviews; copy any as a Markdown checklist; a stopped review says so everywhere |
+| 15 | [How much should you trust me?](15-how-far-to-trust.md) | #21 | The benchmark in plain words, from its report files exactly; "not measured yet" until a run exists |
