@@ -87,8 +87,17 @@ async function init() {
   $("cap").max = config.max_cap_usd;
   if (config.demo) {
     $("demo-badge").hidden = false;
-    $("demo-note").hidden = false;
+    $("demo-note").hidden = config.public;
     $("path").value = config.suggested_path;
+  }
+  if (config.public) {
+    // The hosted demo reviews only the sample, so the folder isn't something to type.
+    $("public-note").hidden = false;
+    $("path").readOnly = true;
+    $("path").value = "the sample invoicing codebase";
+    $("promises").hidden = true; // they describe running it yourself
+    $("progress-lead").textContent =
+      "What stopped coming up in someone's code, and what still does. In the demo, a made-up project's.";
   }
   $("ask").addEventListener("submit", start);
   let pause;
@@ -97,7 +106,7 @@ async function init() {
     pause = setTimeout(() => inspectFolder(), 400);
   });
   $("base").addEventListener("change", () => inspectFolder($("base").value));
-  if ($("path").value) inspectFolder();
+  if ($("path").value && !config.public) inspectFolder();
   for (const b of document.querySelectorAll(".again")) b.addEventListener("click", startAgain);
   $("begin").addEventListener("click", () => open(firstOpen()));
   $("to-overview").addEventListener("click", overview);
@@ -524,7 +533,9 @@ async function refreshProgress() {
   $("again").hidden = !p.again.length;
   $("again-list").replaceChildren(...p.again.map((t) =>
     item(t.category, `In ${t.recent} of your last ${p.recent} reviews. The idea behind it might help:`)));
-  $("progress-note").textContent = config.demo
+  $("progress-note").textContent = config.public
+    ? `From ${p.reviews} made-up reviews of a pretend project, so you can see how this page reads. Run second look yourself to see your own.`
+    : config.demo
     ? `From ${p.reviews} reviews of branch changes in the demo's file, made up by make demo-history. Your real reviews are kept apart.`
     : `From your ${p.reviews} reviews of branch changes, on this computer. Notes you said weren't a problem don't count.`;
 }
@@ -619,7 +630,9 @@ async function refreshHistory() {
   const jobs = await (await fetch("/api/history")).json();
   const saved = jobs.some((j) => j.saved_id);
   $("history").hidden = !jobs.length;
-  $("history-title").textContent = saved ? "Your recent reviews" : "Earlier this session";
+  $("history-title").textContent = config.public
+    ? "Made-up past reviews you can open"
+    : saved ? "Your recent reviews" : "Earlier this session";
   $("history-list").replaceChildren(...jobs.map((j) => {
     let state = "still running";
     if (j.status === "ok") state = j.findings ? `${count(j.findings, "thing", "things")} to look at` : "good to go";

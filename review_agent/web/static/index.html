@@ -30,6 +30,13 @@
       same sample, a review of the invoicing test codebase. The steps are checked by the real
       guard, and the answer goes through the real checks.
     </p>
+    <p class="demo-note" id="public-note" hidden>
+      This is the public demo of second look. Nothing is sent to Claude and nothing is spent:
+      every review is of the same sample codebase, with a scripted Claude, so you can see how a
+      review reads. Nothing you do here is saved. To review your own code, run it on your own
+      computer: <a href="https://github.com/MoigeMatino/claude-code-review-agent">the code and
+      how to run it</a>.
+    </p>
     <h1 id="start-title">What are you about to open a pull request for?</h1>
     <form id="ask" class="card ask" novalidate>
       <label for="path">Folder</label>
@@ -57,7 +64,7 @@
       </div>
       <p class="error" id="path-error" role="alert"></p>
     </form>
-    <ul class="promises">
+    <ul class="promises" id="promises">
       <li>I only read, never change your code</li>
       <li>It stays on your computer</li>
       <li>I stop at your cap, and say so</li>
@@ -71,7 +78,7 @@
   <!-- Your progress: its own page, for now and then, not every review. -->
   <section id="progress" class="view narrow" hidden aria-labelledby="progress-title">
     <h1 id="progress-title" tabindex="-1">Your progress</h1>
-    <p class="lead">What stopped coming up in your code, and what still does. From your reviews of
+    <p class="lead" id="progress-lead">What stopped coming up in your code, and what still does. From your reviews of
       branch changes, on this computer.</p>
     <div class="card progress">
       <p id="progress-empty" class="progress-empty" hidden></p>

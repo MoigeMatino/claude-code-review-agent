@@ -30,6 +30,8 @@ TEXT = [
     ("fix", "surface"),
     ("later", "surface"),
     ("later", "bg"),  # errors, ticks, "What you did well"
+    ("text", "worth-soft"),
+    ("teal", "worth-soft"),  # the demo notes and their link
 ]
 # (colour, background): marks that carry meaning without words: bars, dots.
 MARKS = [("fix", "surface"), ("worth", "surface"), ("later", "surface"), ("teal", "surface")]

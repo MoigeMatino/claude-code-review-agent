@@ -65,6 +65,11 @@ Built on the [Claude Agent SDK](https://code.claude.com/docs/en/agent-sdk) for P
 brings its own Claude Code engine. The default model is Claude Sonnet 5.6; the benchmark will
 show whether Opus earns its higher price.
 
+## Try it online
+
+The demo is hosted: a scripted Claude reviewing a sample codebase, so it costs nothing and
+reads nothing of yours. The link goes here once it's live. Why only the demo: build log 19.
+
 ## The review page
 
 ```
