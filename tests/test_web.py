@@ -671,3 +671,23 @@ def test_the_page_is_called_second_look(client_for):
     assert "second <b>look</b>" in page
     # The advice about people doesn't borrow the product's name.
     assert "a second look from a person" not in page
+
+
+# --- Keyboard (#22) ---
+
+
+def test_the_walk_through_keys_match_what_the_buttons_announce():
+    import re
+
+    page = (server.STATIC / "index.html").read_text()
+    script = (server.STATIC / "app.js").read_text()
+    announced = dict(
+        (m.group(2).lower(), m.group(1))
+        for m in re.finditer(r'id="(\w+)"[^>]*aria-keyshortcuts="(\w+)"', page)
+    )
+    keys = dict(
+        re.findall(r"(\w+): \"(\w+)\"", re.search(r"const KEYS = \{(.*?)\}", script).group(1))
+    )
+    assert announced == keys == {"g": "next", "l": "later", "n": "nope", "escape": "back"}
+    # The visible hints are for sighted keyboard users; screen readers get aria-keyshortcuts.
+    assert page.count("<kbd") == page.count('<kbd aria-hidden="true">') == 4
