@@ -197,11 +197,14 @@ function watch(job) {
   });
   source.addEventListener("done", (e) => {
     source.close();
-    received(JSON.parse(e.data).result, job);
+    const done = JSON.parse(e.data);
+    received(done.result, job, done.saved);
   });
 }
 
-function received(r, job) {
+function received(r, job, saved = false) {
+  // Notes are shown most urgent first; each keeps its place in the review, which answers are saved by.
+  const findings = (r.findings || []).map((f, position) => ({ ...f, position }));
   const secs = (r.duration_ms / 1000).toFixed(0);
   $("context").replaceChildren(...where(job), chip(`${r.turns} steps · ${secs} s · ${money(r.cost_usd)}`));
   $("sign").textContent =
@@ -209,12 +212,13 @@ function received(r, job) {
     (r.refused_calls.length ? ` ${count(r.refused_calls.length, "step was", "steps were")} refused by the guard.` : "");
   review = {
     jobId: job.id,
+    saved,
     ok: r.status === "ok",
     stopped: r.status === "ok" ? "" : (STOPPED[r.status] || STOPPED.error)(r, job.cap_usd),
     summary: r.summary || "",
     strengths: r.strengths || [],
     notes: r.status === "ok"
-      ? GROUPS.flatMap((g) => r.findings.filter((f) => g.severities.includes(f.severity)))
+      ? GROUPS.flatMap((g) => findings.filter((f) => g.severities.includes(f.severity)))
       : [],
     answers: new Map(),
     current: 0,
@@ -373,9 +377,24 @@ function drawSteps() {
 
 function answer(kind) {
   review.answers.set(review.current, kind);
+  if (review.saved) save(review.jobId, review.notes[review.current].position, kind);
   const next = review.current + 1;
   if (next < review.notes.length) open(next);
   else finish();
+}
+
+// Saving never holds you up: the walk-through moves on, and a failure is only logged.
+async function save(jobId, position, kind) {
+  try {
+    const res = await fetch(`/api/reviews/${jobId}/answers/${position}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ answer: kind }),
+    });
+    if (!res.ok) console.warn("Answer not saved:", (await res.json()).detail);
+  } catch (err) {
+    console.warn("Answer not saved:", err);
+  }
 }
 
 // The end: what's done, what's left, in plain words.

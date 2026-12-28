@@ -1,7 +1,8 @@
 """review-agent-serve: the review page, on this computer only.
 
 One page and a small JSON API. A review runs in the background; its progress streams to the page
-as server-sent events. Reviews are kept in memory for now (history across restarts is #19).
+as server-sent events. Finished reviews and your answers are saved to a SQLite file on this
+computer (review_agent/store.py); the page's history still lists only this session's (#19).
 
 Safety, because this server can start reviews that cost money and read local folders:
 - it listens on 127.0.0.1 only, never on the network;
@@ -20,6 +21,8 @@ import argparse
 import asyncio
 import itertools
 import json
+import sqlite3
+import sys
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -38,6 +41,7 @@ from ..findings import MAX_FIX_LINES
 from ..freeze import BENCH
 from ..guard import check_tool_call
 from ..lessons import LESSONS
+from ..store import ANSWERS, Store, StoreError, default_path
 
 STATIC = Path(__file__).parent / "static"
 HOST = "127.0.0.1"
@@ -55,6 +59,10 @@ class ReviewRequest(BaseModel):
     base: str | None = None  # the branch to compare with; default main, else master
 
 
+class AnswerRequest(BaseModel):
+    answer: Literal[ANSWERS]  # got, later or nope
+
+
 class InspectRequest(BaseModel):
     path: str
     base: str | None = None
@@ -69,6 +77,7 @@ class Job:
     result: ReviewResult | None = None
     changed: asyncio.Event = field(default_factory=asyncio.Event)
     branch: dict | None = None  # what the branch changes, when only that is reviewed
+    saved_id: int | None = None  # the review's id in the store, once saved
 
     def add(self, event: dict) -> None:
         self.events.append(event)
@@ -87,8 +96,13 @@ class Job:
         }
 
 
-def create_app(review_fn=review, *, demo: bool = False, model: str = DEFAULT_MODEL) -> FastAPI:
-    """The app. `review_fn` is injected so tests (and demo mode) never call Claude."""
+def create_app(
+    review_fn=review, *, demo: bool = False, model: str = DEFAULT_MODEL, store: Store | None = None
+) -> FastAPI:
+    """The app. `review_fn` is injected so tests (and demo mode) never call Claude.
+
+    With no `store`, nothing is saved.
+    """
     app = FastAPI(title="review agent", docs_url=None, redoc_url=None, openapi_url=None)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=LOCAL_HOSTS)
     jobs: dict[int, Job] = {}
@@ -116,7 +130,14 @@ def create_app(review_fn=review, *, demo: bool = False, model: str = DEFAULT_MOD
             )
         except Exception as exc:  # never leave a page waiting on a review that died
             job.result = ReviewResult(status="error", error=f"{type(exc).__name__}: {exc}")
-        job.add({"type": "done", "result": job.result.to_dict()})
+        if store:
+            try:
+                job.saved_id = await asyncio.to_thread(
+                    store.save_review, job.result, job.path, job.branch
+                )
+            except Exception as exc:  # the review still shows; only saving failed
+                print(f"Couldn't save review {job.id}: {exc}", file=sys.stderr)
+        job.add({"type": "done", "result": job.result.to_dict(), "saved": job.saved_id is not None})
 
     @app.get("/")
     async def page() -> FileResponse:
@@ -187,6 +208,18 @@ def create_app(review_fn=review, *, demo: bool = False, model: str = DEFAULT_MOD
                     await job.changed.wait()
 
         return StreamingResponse(stream(), media_type="text/event-stream")
+
+    # Your answer to one note: saved, and replaced if you answer again.
+    @app.put("/api/reviews/{job_id}/answers/{position}", dependencies=[Depends(check_same_origin)])
+    async def answer(job_id: int, position: int, body: AnswerRequest) -> dict:
+        job = jobs.get(job_id)
+        if not job or job.saved_id is None:
+            raise HTTPException(404, "This review isn't saved, so answers can't be either.")
+        try:
+            await asyncio.to_thread(store.answer, job.saved_id, position, body.answer)
+        except LookupError:
+            raise HTTPException(404, "There's no such note in this review.") from None
+        return {"saved": True}
 
     @app.get("/api/reviews/{job_id}/code")
     async def code(job_id: int, file: str, line: int, around: int = 3, span: int = 1) -> dict:
@@ -263,10 +296,27 @@ def main(argv: Sequence[str] | None = None, run_server=None) -> int:
     parser.add_argument(
         "--demo", action="store_true", help="a scripted Claude: no API key, no cost, sample review"
     )
+    parser.add_argument(
+        "--db", type=Path, help="where to save reviews and answers (default: ~/.local/share/...)"
+    )
+    parser.add_argument("--no-save", action="store_true", help="save nothing")
     args = parser.parse_args(argv)
-    app = create_app(demo=args.demo, model=args.model)
+    store = None
+    if not args.no_save:
+        try:
+            store = Store(args.db or default_path(demo=args.demo))
+        except (StoreError, sqlite3.Error, OSError) as err:
+            print(f"Can't save reviews: {err}", file=sys.stderr)
+            return 1
+    app = create_app(demo=args.demo, model=args.model, store=store)
     note = " (demo: no Claude, no cost)" if args.demo else ""
     print(f"Review page: http://{HOST}:{args.port}{note}. Ctrl+C to stop.")
+    if store:
+        print(f"Saving reviews and your answers to {store.path}")
+        if args.demo:
+            print("Look inside: make demo-db")
+    else:
+        print("Saving nothing (--no-save).")
     if run_server is None:
         import uvicorn
 
