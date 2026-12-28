@@ -317,3 +317,7 @@ real run once billing works.
 
 Rejected: waiting for billing (no video on the site meanwhile); recording by hand (stale after
 the first change to the page).
+
+**Update to 022, 28 December 2026:** the owner renamed the GitHub repository to `second-look`.
+GitHub redirects the old address, so links from the site and articles still work. The commands,
+the Python package and the data folder keep their names, as before.
