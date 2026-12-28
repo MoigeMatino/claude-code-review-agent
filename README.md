@@ -76,6 +76,10 @@ problem one at a time, on your own code: what could happen, why, how to fix it, 
 behind it. It runs on this computer only. Who it's for and why it looks this way:
 [docs/product.md](docs/product.md).
 
+Your recent reviews are listed on the start page and open again as you left them. Any review copies
+as a Markdown checklist, to work through or paste into a pull request description. A review stopped
+by your cap says so everywhere, never "nothing to fix".
+
 Finished reviews and your answers are saved in a SQLite file on this computer. `make demo-db`
 (or `make db` for real reviews) opens it at a SQL prompt; [docs/data.md](docs/data.md) has the
 tables and questions to ask them. `--no-save` saves nothing.
@@ -127,6 +131,7 @@ any live run. Results are reported as they come out.
 | `review_agent/freeze.py` | Fingerprints of the frozen benchmark |
 | `review_agent/web/` | `make serve`: the review page and its server |
 | `review_agent/demo.py` | `make demo`: the scripted Claude behind demo mode |
+| `review_agent/checklist.py` | A review as a Markdown checklist; the groups the page uses too |
 | `review_agent/progress.py` | What you're getting better at, from the saved branch reviews |
 | `review_agent/sample_history.py` | A made-up history for the demo (`make demo-history`) |
 | `review_agent/store.py` | Saved reviews and answers: one SQLite file on this computer |

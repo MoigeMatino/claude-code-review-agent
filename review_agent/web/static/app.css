@@ -103,6 +103,15 @@ a.brand { text-decoration: none; }
 .progress li a { color: var(--teal); font-weight: 600; font-size: 14px; text-underline-offset: 3px; }
 .progress-note { margin: 14px 0 0; color: var(--muted); font-size: .85rem; }
 .history { margin-top: 40px; }
+.open-saved { all: unset; box-sizing: border-box; display: flex; justify-content: space-between; gap: 12px; width: 100%; cursor: pointer; border-radius: 6px; }
+.open-saved .mono { color: var(--teal); }
+.open-side { display: flex; gap: 14px; align-items: baseline; }
+.open-go { color: var(--teal); font-weight: 600; font-size: .9rem; white-space: nowrap; }
+.open-saved:hover .mono { color: var(--teal); text-decoration: underline; text-underline-offset: 3px; }
+.open-saved:focus-visible { outline: 2px solid var(--teal); outline-offset: 3px; }
+.md-btns { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 4px 0 14px; }
+.linkish { all: unset; cursor: pointer; color: var(--teal); font-weight: 600; font-size: .93rem; text-decoration: underline; text-underline-offset: 3px; }
+.linkish:focus-visible { outline: 2px solid var(--teal); outline-offset: 3px; border-radius: 4px; }
 .history h2 { font-size: 1rem; margin-bottom: 8px; }
 .history ul { list-style: none; margin: 0; padding: 0; }
 .history li { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); font-size: .95rem; }
@@ -215,5 +224,5 @@ a.brand { text-decoration: none; }
   .walk-bar .sp { display: none; }
   .walk-bar #next { order: -1; flex: 1 1 100%; padding: 13px; }
   .walk-bar #later { margin-left: auto; }
-  .history li { flex-direction: column; gap: 0; }
+  .history li, .open-saved { flex-direction: column; gap: 0; }
 }

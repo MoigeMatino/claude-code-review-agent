@@ -238,3 +238,16 @@ written only to `demo.db`.
 Rejected: counting "Got it" answers (they mean read, not fixed); including whole-folder reviews
 (they re-find old code); per-problem titles instead of kinds (the agent words them differently each
 time, so they can't be matched reliably yet); a percentage or chart (a number invites chasing it).
+
+## 020. Saved reviews reopen whole; the checklist and the page share one set of groups
+
+Status: accepted (issue #19)
+
+The start page lists recent saved reviews; opening one restores its notes and answers, and the code
+view reads the files as they are now. Any review exports as a Markdown checklist, built on the
+server from `review_agent/checklist.py`, whose groups the page also uses. The checklist names the
+folder, never its full path, and a review that didn't finish says so and lists nothing. The saved
+file moved to schema version 2 (the cap), migrated in place.
+
+Rejected: building the checklist in the browser (a second copy of the grouping); ticking boxes
+for "Got it" (read is not fixed); a new file per version (people would lose their history).

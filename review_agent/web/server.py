@@ -29,20 +29,21 @@ from pathlib import Path
 from typing import Literal
 
 from fastapi import Depends, FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse, PlainTextResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from ..agent import DEFAULT_BUDGET_USD, DEFAULT_MODEL, ReviewResult, review
 from ..changes import ChangesError, changes
+from ..checklist import GROUPS, to_markdown
 from ..demo import DEMO_MODEL, make_demo_query
 from ..findings import MAX_FIX_LINES
 from ..freeze import BENCH
 from ..guard import check_tool_call
 from ..lessons import LESSONS
 from ..progress import progress
-from ..store import ANSWERS, Store, StoreError, default_path
+from ..store import ANSWERS, Store, StoreError, default_path, now
 
 STATIC = Path(__file__).parent / "static"
 HOST = "127.0.0.1"
@@ -79,6 +80,7 @@ class Job:
     changed: asyncio.Event = field(default_factory=asyncio.Event)
     branch: dict | None = None  # what the branch changes, when only that is reviewed
     saved_id: int | None = None  # the review's id in the store, once saved
+    started_at: str = field(default_factory=now)
 
     def add(self, event: dict) -> None:
         self.events.append(event)
@@ -94,6 +96,8 @@ class Job:
             "findings": len(r.findings) if r else None,
             "cost_usd": r.cost_usd if r else None,
             "branch": self.branch,
+            "saved_id": self.saved_id,
+            "started_at": self.started_at,
         }
 
 
@@ -134,7 +138,12 @@ def create_app(
         if store:
             try:
                 job.saved_id = await asyncio.to_thread(
-                    store.save_review, job.result, job.path, job.branch
+                    store.save_review,
+                    job.result,
+                    job.path,
+                    job.branch,
+                    started_at=job.started_at,
+                    cap_usd=job.cap_usd,
                 )
             except Exception as exc:  # the review still shows; only saving failed
                 print(f"Couldn't save review {job.id}: {exc}", file=sys.stderr)
@@ -156,6 +165,7 @@ def create_app(
             # In demo mode, suggest the codebase the sample review is about.
             "suggested_path": str(BENCH / "codebases" / "invoicing") if demo else "",
             "lessons": LESSONS,
+            "groups": GROUPS,  # the page and the checklist group findings the same way
         }
 
     # The origin check runs before the body is read, so a foreign request gets a plain refusal.
@@ -216,6 +226,65 @@ def create_app(
     async def getting_better() -> dict:
         history = await asyncio.to_thread(store.branch_history) if store else []
         return progress(history)
+
+    # Your recent reviews: saved ones, newest first; this session's if nothing is saved.
+    @app.get("/api/history")
+    async def recent() -> list[dict]:
+        if not store:
+            return [j.summary() for j in sorted(jobs.values(), key=lambda j: -j.id)]
+        return [
+            {
+                "saved_id": r["id"],
+                "path": r["folder"],
+                "branch": {"branch": r["branch"], "base": r["base"], "count": r["files_changed"]}
+                if r["branch"]
+                else None,
+                "status": r["status"],
+                "findings": r["findings"],
+                "cost_usd": r["cost_usd"],
+                "cap_usd": r["cap_usd"],
+                "started_at": r["started_at"],
+            }
+            for r in await asyncio.to_thread(store.recent)
+        ]
+
+    # Open a saved review again, as it was, with your answers.
+    @app.post("/api/history/{saved_id}/open", dependencies=[Depends(check_same_origin)])
+    async def reopen(saved_id: int) -> dict:
+        saved = await asyncio.to_thread(store.load, saved_id) if store else None
+        if not saved:
+            raise HTTPException(404, "There's no saved review with that number.")
+        job = Job(next(ids), saved["folder"], saved["cap_usd"] or DEFAULT_BUDGET_USD)
+        job.result, job.branch = saved["result"], saved["branch"]
+        job.saved_id, job.started_at = saved_id, saved["started_at"]
+        job.add({"type": "done", "result": job.result.to_dict(), "saved": True})
+        jobs[job.id] = job
+        return {
+            "job": job.summary(),
+            "result": job.result.to_dict(),
+            "answers": {str(k): v for k, v in saved["answers"].items()},
+        }
+
+    # The review as a Markdown checklist, grouped as the page groups it, with your answers.
+    @app.get("/api/reviews/{job_id}/checklist")
+    async def checklist(job_id: int) -> PlainTextResponse:
+        job = jobs.get(job_id)
+        if not job or not job.result:
+            raise HTTPException(404, "No such finished review.")
+        answers = (
+            await asyncio.to_thread(store.answers, job.saved_id)
+            if store and job.saved_id is not None
+            else {}
+        )
+        text = to_markdown(
+            job.result,
+            folder=job.path,
+            branch=job.branch,
+            cap_usd=job.cap_usd,
+            answers=answers,
+            when=job.started_at,
+        )
+        return PlainTextResponse(text, media_type="text/markdown; charset=utf-8")
 
     # Your answer to one note: saved, and replaced if you answer again.
     @app.put("/api/reviews/{job_id}/answers/{position}", dependencies=[Depends(check_same_origin)])

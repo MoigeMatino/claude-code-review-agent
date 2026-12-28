@@ -106,3 +106,48 @@ def test_a_failed_save_leaves_nothing_half_written(tmp_path):
         store.save_review(broken, "/code/shop")
     assert rows(store, "SELECT count(*) FROM reviews") == [(0,)]
     assert rows(store, "SELECT count(*) FROM findings") == [(0,)]
+
+
+def test_a_version_1_file_is_moved_up_and_keeps_its_reviews(tmp_path):
+    from review_agent.store import SCHEMA
+
+    path = tmp_path / "old.db"
+    with sqlite3.connect(path) as db:
+        db.executescript(SCHEMA)
+        db.execute("PRAGMA user_version = 1")
+        db.execute(
+            "INSERT INTO reviews (started_at, folder, model, status, summary, cost_usd, turns,"
+            " duration_ms) VALUES ('2026-12-01T00:00:00+00:00', '/old', 'm', 'ok', '', 0, 1, 1)"
+        )
+    store = Store(path)
+    assert rows(store, "PRAGMA user_version") == [(SCHEMA_VERSION,)]
+    assert rows(store, "SELECT folder, cap_usd FROM reviews") == [("/old", None)]
+    assert store.recent()[0]["folder"] == "/old"
+
+
+def test_a_saved_review_comes_back_whole(tmp_path):
+    store = Store(tmp_path / "r.db")
+    branch = {"branch": "coupons", "base": "main", "count": 2}
+    review_id = store.save_review(finished(), "/code/shop", branch, cap_usd=0.5)
+    store.answer(review_id, 1, "nope")
+    saved = store.load(review_id)
+    assert saved["result"] == finished()
+    assert (saved["folder"], saved["branch"], saved["cap_usd"]) == ("/code/shop", branch, 0.5)
+    assert saved["answers"] == {1: "nope"}
+    assert store.load(99) is None
+
+
+def test_recent_reviews_are_newest_first_with_their_counts(tmp_path):
+    store = Store(tmp_path / "r.db")
+    store.save_review(finished(), "/a", started_at="2026-12-01T00:00:00+00:00")
+    store.save_review(
+        ReviewResult(status="over_budget", model="m"),
+        "/b",
+        started_at="2026-12-02T00:00:00+00:00",
+        cap_usd=0.25,
+    )
+    recent = store.recent()
+    assert [(r["folder"], r["status"], r["findings"], r["cap_usd"]) for r in recent] == [
+        ("/b", "over_budget", 0, 0.25),
+        ("/a", "ok", 2, None),
+    ]

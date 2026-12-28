@@ -8,11 +8,8 @@ const WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eig
 const count = (n, one, many) => `${WORDS[n] || n} ${n === 1 ? one : many}`;
 const lower = (s) => s.charAt(0).toLowerCase() + s.slice(1);
 
-const GROUPS = [
-  { key: "fix", title: "Before your pull request", note: "These would hurt someone using your app.", severities: ["critical", "high"] },
-  { key: "worth", title: "Worth fixing", note: "Not urgent, but they'll bite later.", severities: ["medium"] },
-  { key: "later", title: "When you have time", note: "Small things.", severities: ["low"] },
-];
+// The groups come from the server (review_agent/checklist.py), so the checklist matches the page.
+let GROUPS = [];
 
 const SURE = { high: "I'm sure about this", medium: "I'm fairly sure", low: "I'm not sure; worth a look" };
 const ANSWER = { got: "Got it", later: "Later", nope: "Not a problem here" };
@@ -35,7 +32,7 @@ const STOPPED = {
 };
 
 let config = { default_cap_usd: 0.5 };
-// The open review. Answers live on this page only; saving them comes with #18.
+// The open review. Answers are saved as you give them, when the server saves reviews.
 let review = { notes: [], answers: new Map(), current: 0 };
 // How many lines either side of the cited line, each time you ask for more.
 const WIDER = [3, 12, 40, 200];
@@ -82,6 +79,7 @@ function view(name, focusId) {
 
 async function init() {
   config = await (await fetch("/api/config")).json();
+  if (config.groups) GROUPS = config.groups;
   $("cap").value = config.default_cap_usd.toFixed(2);
   $("cap").min = config.min_cap_usd;
   $("cap").max = config.max_cap_usd;
@@ -105,6 +103,8 @@ async function init() {
   $("next").addEventListener("click", () => answer("got"));
   $("later").addEventListener("click", () => answer("later"));
   $("nope").addEventListener("click", () => answer("nope"));
+  for (const b of document.querySelectorAll(".copy-md")) b.addEventListener("click", () => copyChecklist(b));
+  for (const b of document.querySelectorAll(".save-md")) b.addEventListener("click", downloadChecklist);
   if (location.pathname === "/progress") {
     view("progress", "progress-title");
     refreshProgress();
@@ -210,13 +210,14 @@ function watch(job) {
   });
 }
 
-function received(r, job, saved = false) {
+function received(r, job, saved = false, answers = {}) {
   // Notes are shown most urgent first; each keeps its place in the review, which answers are saved by.
   const findings = (r.findings || []).map((f, position) => ({ ...f, position }));
   const secs = (r.duration_ms / 1000).toFixed(0);
   $("context").replaceChildren(...where(job), chip(`${r.turns} steps · ${secs} s · ${money(r.cost_usd)}`));
+  const day = job.reopened ? `On ${new Date(job.started_at).toLocaleDateString(undefined, { day: "numeric", month: "long" })}, reviewed` : "Reviewed";
   $("sign").textContent =
-    `Reviewed by ${r.model || config.model} in ${secs} seconds, for ${money(r.cost_usd)} of your ${money(job.cap_usd)} cap.` +
+    `${day} by ${r.model || config.model} in ${secs} seconds, for ${money(r.cost_usd)} of your ${money(job.cap_usd)} cap.` +
     (r.refused_calls.length ? ` ${count(r.refused_calls.length, "step was", "steps were")} refused by the guard.` : "");
   review = {
     jobId: job.id,
@@ -231,8 +232,48 @@ function received(r, job, saved = false) {
     answers: new Map(),
     current: 0,
   };
+  // A reopened review brings back your answers, by each note's place in the review.
+  for (const [position, kind] of Object.entries(answers)) {
+    const i = review.notes.findIndex((f) => f.position === Number(position));
+    if (i >= 0) review.answers.set(i, kind);
+  }
   overview();
   refreshHistory();
+}
+
+// Open a saved review again, as you left it.
+async function reopen(savedId) {
+  const res = await fetch(`/api/history/${savedId}/open`, { method: "POST", headers: { "Content-Type": "application/json" } });
+  if (!res.ok) return;
+  const data = await res.json();
+  received(data.result, { ...data.job, reopened: true }, true, data.answers);
+}
+
+// The review as a Markdown checklist: the same groups as the page, with your answers.
+async function checklistText() {
+  return (await fetch(`/api/reviews/${review.jobId}/checklist`)).text();
+}
+
+async function copyChecklist(button) {
+  const text = await checklistText();
+  const label = button.textContent;
+  try {
+    await navigator.clipboard.writeText(text);
+    button.textContent = "Copied";
+  } catch {
+    downloadChecklist();
+    button.textContent = "Couldn't copy, so I saved a file";
+  }
+  setTimeout(() => (button.textContent = label), 2500);
+}
+
+async function downloadChecklist() {
+  const url = URL.createObjectURL(new Blob([await checklistText()], { type: "text/markdown" }));
+  const a = el("a", { href: url, download: `review-${new Date().toISOString().slice(0, 10)}.md` });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
 }
 
 // The ready check: the answer to "am I ready?" first, then what's in the way.
@@ -469,15 +510,27 @@ async function refreshProgress() {
     : `From your ${p.reviews} reviews of branch changes, on this computer. Notes you said weren't a problem don't count.`;
 }
 
+// Your recent reviews, saved on this computer; open any of them again. A stopped review says so.
 async function refreshHistory() {
-  const jobs = await (await fetch("/api/reviews")).json();
+  const jobs = await (await fetch("/api/history")).json();
+  const saved = jobs.some((j) => j.saved_id);
   $("history").hidden = !jobs.length;
+  $("history-title").textContent = saved ? "Your recent reviews" : "Earlier this session";
   $("history-list").replaceChildren(...jobs.map((j) => {
     let state = "still running";
     if (j.status === "ok") state = j.findings ? `${count(j.findings, "thing", "things")} to look at` : "good to go";
-    else if (j.status !== "running") state = j.status === "over_budget" ? `stopped at the ${money(j.cap_usd)} cap` : "didn't finish";
+    else if (j.status === "over_budget") state = j.cap_usd ? `stopped at your ${money(j.cap_usd)} cap, not finished` : "stopped at your cap, not finished";
+    else if (j.status !== "running") state = "didn't finish";
     const name = j.branch ? `${short(j.path)} · ${j.branch.branch}` : short(j.path);
-    return el("li", {}, el("span", { class: "mono" }, name), el("span", { class: "muted" }, lower(state)));
+    const day = j.started_at ? new Date(j.started_at).toLocaleDateString(undefined, { day: "numeric", month: "short" }) : "";
+    const label = el("span", { class: "mono" }, name);
+    const what = el("span", { class: "muted" }, [day, lower(state)].filter(Boolean).join(" · "));
+    if (!j.saved_id) return el("li", {}, label, what);
+    const open = el("button", { type: "button", class: "open-saved" }, label,
+      el("span", { class: "open-side" }, what, el("span", { class: "open-go", "aria-hidden": "true" }, "Open →")));
+    open.setAttribute("aria-label", `Open the review of ${name}, ${what.textContent}`);
+    open.addEventListener("click", () => reopen(j.saved_id));
+    return el("li", {}, open);
   }));
 }
 

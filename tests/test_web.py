@@ -564,3 +564,83 @@ def test_progress_has_its_own_page(client_for):
     assert response.status_code == 200
     assert 'id="progress-title"' in response.text
     assert response.text == client.get("/").text  # one page, opened at a different view
+
+
+# --- History, reopening and the checklist (#19) ---
+
+
+def test_the_page_gets_its_groups_from_the_server(client_for):
+    from review_agent.checklist import GROUPS
+
+    assert client_for().get("/api/config").json()["groups"] == GROUPS
+
+
+def test_saved_reviews_are_listed_with_their_cap(client_for, tmp_path):
+    client, _ = saved_client(client_for, tmp_path)
+    finished_job(client, tmp_path)
+    [item] = client.get("/api/history").json()
+    assert (item["saved_id"], item["status"], item["findings"], item["cap_usd"]) == (
+        1,
+        "ok",
+        2,
+        0.5,
+    )
+
+
+def test_a_stopped_review_is_listed_as_stopped(client_for, tmp_path):
+    from review_agent.agent import ReviewResult
+
+    client, _ = saved_client(
+        client_for,
+        tmp_path,
+        review_fn=fake_review(ReviewResult(status="over_budget", cost_usd=0.5)),
+    )
+    finished_job(client, tmp_path)
+    [item] = client.get("/api/history").json()
+    assert (item["status"], item["cap_usd"]) == ("over_budget", 0.5)
+
+
+def test_a_saved_review_opens_again_with_your_answers(client_for, tmp_path):
+    client, _ = saved_client(client_for, tmp_path)
+    job, done = finished_job(client, tmp_path)
+    put_answer(client, job["id"], 1, "later")
+    opened = client.post("/api/history/1/open", json={}).json()
+    assert opened["result"]["findings"] == done["result"]["findings"]
+    assert opened["answers"] == {"1": "later"}
+    assert opened["job"]["saved_id"] == 1 and opened["job"]["id"] != job["id"]
+    # its code view works, like a fresh review's
+    (tmp_path / "shop").mkdir()
+    (tmp_path / "shop" / "cart.py").write_text("a = 1\nb = 2\n")
+    code = client.get(
+        f"/api/reviews/{opened['job']['id']}/code", params={"file": "shop/cart.py", "line": 1}
+    )
+    assert code.status_code == 200 and code.json()["lines"][0] == "a = 1"
+
+
+def test_reopening_is_refused_for_a_missing_review_or_another_site(client_for, tmp_path):
+    client, _ = saved_client(client_for, tmp_path)
+    assert client.post("/api/history/9/open", json={}).status_code == 404
+    finished_job(client, tmp_path)
+    assert (
+        client.post(
+            "/api/history/1/open", json={}, headers={"origin": "https://evil.example"}
+        ).status_code
+        == 403
+    )
+
+
+def test_the_checklist_matches_the_saved_answers(client_for, tmp_path):
+    client, _ = saved_client(client_for, tmp_path)
+    job, _ = finished_job(client, tmp_path)
+    put_answer(client, job["id"], 0, "nope")
+    response = client.get(f"/api/reviews/{job['id']}/checklist")
+    assert response.headers["content-type"].startswith("text/markdown")
+    assert "### Set aside as not a problem" in response.text
+    assert client.get("/api/reviews/99/checklist").status_code == 404
+
+
+def test_without_saving_the_history_is_this_sessions(client_for, tmp_path):
+    client = client_for()
+    finished_job(client, tmp_path)
+    [item] = client.get("/api/history").json()
+    assert item["saved_id"] is None and item["status"] == "ok"
