@@ -32,3 +32,4 @@ In between: the plan, what was done, how it works, how it was checked, and what 
 | 13 | [What you're getting better at](13-getting-better.md) | #32 | A "Your progress" page: kinds of problem that stopped coming up in your branch reviews; no scores |
 | 14 | [Your recent reviews, and the review as a checklist](14-history-and-checklist.md) | #19 | Reopen saved reviews; copy any as a Markdown checklist; a stopped review says so everywhere |
 | 15 | [How much should you trust me?](15-how-far-to-trust.md) | #21 | The benchmark in plain words, from its report files exactly; "not measured yet" until a run exists |
+| 16 | [The name: second look](16-second-look.md) | #46 | The product is called "second look"; commands, package and repo keep their names |

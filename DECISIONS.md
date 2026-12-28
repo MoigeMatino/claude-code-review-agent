@@ -266,3 +266,15 @@ the reviewer can miss things and be wrong.
 
 Rejected: averages (hide the run-to-run variation); counting unchecked findings as false alarms or
 as catches (neither is known); a placeholder or estimated figure before the first run.
+
+## 022. The product is called "second look"; its commands and repository keep their names
+
+Status: accepted (issue #46, chosen by the owner)
+
+The page, browser tab, README and explainer call it "second look": what it's for, not how it's
+built. The commands, the Python package, the data folder and the repository stay
+`review-agent` / `review_agent` / `claude-code-review-agent`, so links, setups and saved history
+keep working.
+
+Rejected: renaming everything (breaks links from the site and articles for a cosmetic gain);
+"Take a second look" as the name (a sentence, not a name).

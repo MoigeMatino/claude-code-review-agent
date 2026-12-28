@@ -1,4 +1,7 @@
-# Claude code review agent
+# Second look
+
+A second pair of eyes before you open a pull request. It started as the Claude code review agent,
+which is still the repository's name and the commands' (`review-agent`, `make demo`).
 
 An AI agent that reviews a codebase the way a careful senior engineer reviews a pull request,
 and returns findings in a fixed shape: file, line, severity, what goes wrong, and a fix.
