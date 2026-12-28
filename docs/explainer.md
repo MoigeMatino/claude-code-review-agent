@@ -1,4 +1,4 @@
-# The Claude code review agent, explained
+# Second look (the Claude code review agent), explained
 
 One page to understand the whole project: what it is, how it works, what's measured, what isn't
 proven yet, and how to talk about it. Kept current as the project moves. Last updated

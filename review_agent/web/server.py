@@ -115,7 +115,7 @@ def create_app(
 
     With no `store`, nothing is saved.
     """
-    app = FastAPI(title="review agent", docs_url=None, redoc_url=None, openapi_url=None)
+    app = FastAPI(title="second look", docs_url=None, redoc_url=None, openapi_url=None)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=LOCAL_HOSTS)
     jobs: dict[int, Job] = {}
     ids = itertools.count(1)
