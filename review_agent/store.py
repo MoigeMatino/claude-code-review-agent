@@ -16,8 +16,9 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from .agent import ReviewResult
+from .findings import Finding
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 ANSWERS = ("got", "later", "nope")  # Got it · Later · Not a problem here
 
 SCHEMA = """
@@ -66,6 +67,13 @@ CREATE TABLE answers (                        -- your latest answer to each note
 """
 
 
+# Each later version's changes, applied in order to a file made by an earlier one. Only ever add
+# to this list: a file on someone's computer may be at any earlier version.
+MIGRATIONS = {
+    2: "ALTER TABLE reviews ADD COLUMN cap_usd REAL",  # so a stopped review can name its cap
+}
+
+
 class StoreError(RuntimeError):
     """The saved data can't be used, said in plain words."""
 
@@ -86,14 +94,17 @@ class Store:
         self.path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         with self.connect() as db:
             version = db.execute("PRAGMA user_version").fetchone()[0]
-            if version == 0:
-                db.executescript(SCHEMA)
-                db.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
-            elif version > SCHEMA_VERSION:
+            if version > SCHEMA_VERSION:
                 raise StoreError(
                     f"{self.path} was made by a newer version of review agent. Update, or move "
                     "the file away to start afresh."
                 )
+            if version == 0:
+                db.executescript(SCHEMA)  # version 1
+                version = 1
+            for step in range(version + 1, SCHEMA_VERSION + 1):
+                db.execute(MIGRATIONS[step])
+            db.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
         self.path.chmod(0o600)  # your code and folder names: yours to read only
 
     def connect(self) -> _Transaction:
@@ -107,14 +118,15 @@ class Store:
         folder: str,
         branch: dict | None = None,
         started_at: str | None = None,
+        cap_usd: float | None = None,
     ) -> int:
         """Save a finished review with its findings and strengths; its id."""
         b = branch or {}
         with self.connect() as db:
             review_id = db.execute(
                 "INSERT INTO reviews (started_at, folder, branch, base, files_changed, model,"
-                " status, summary, cost_usd, turns, duration_ms)"
-                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                " status, summary, cost_usd, turns, duration_ms, cap_usd)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     started_at or now(),
                     folder,
@@ -127,6 +139,7 @@ class Store:
                     result.cost_usd,
                     result.turns,
                     result.duration_ms,
+                    cap_usd,
                 ),
             ).lastrowid
             db.executemany(
@@ -175,6 +188,57 @@ class Store:
                 " answer = excluded.answer, answered_at = excluded.answered_at",
                 (row[0], answer, now()),
             )
+
+    def recent(self, limit: int = 10) -> list[dict]:
+        """The latest reviews, newest first, as the start page lists them."""
+        with self.connect() as db:
+            db.row_factory = sqlite3.Row
+            rows = db.execute(
+                "SELECT r.id, r.started_at, r.folder, r.branch, r.base, r.files_changed, r.status,"
+                " r.cost_usd, r.cap_usd, count(f.id) AS findings"
+                " FROM reviews r LEFT JOIN findings f ON f.review_id = r.id"
+                " GROUP BY r.id ORDER BY r.started_at DESC, r.id DESC LIMIT ?",
+                (limit,),
+            ).fetchall()
+        return [dict(row) for row in rows]
+
+    def load(self, review_id: int) -> dict | None:
+        """One saved review, whole: the result, where it ran, the cap, and your answers."""
+        with self.connect() as db:
+            db.row_factory = sqlite3.Row
+            r = db.execute("SELECT * FROM reviews WHERE id = ?", (review_id,)).fetchone()
+            if r is None:
+                return None
+            findings = db.execute(
+                "SELECT * FROM findings WHERE review_id = ? ORDER BY position", (review_id,)
+            ).fetchall()
+            strengths = db.execute(
+                "SELECT text FROM strengths WHERE review_id = ? ORDER BY position", (review_id,)
+            ).fetchall()
+        result = ReviewResult(
+            status=r["status"],
+            summary=r["summary"],
+            strengths=[s["text"] for s in strengths],
+            findings=[Finding(**{k: f[k] for k in Finding.__dataclass_fields__}) for f in findings],
+            model=r["model"],
+            cost_usd=r["cost_usd"],
+            turns=r["turns"],
+            duration_ms=r["duration_ms"],
+        )
+        branch = (
+            {"branch": r["branch"], "base": r["base"], "count": r["files_changed"]}
+            if r["branch"]
+            else None
+        )
+        return {
+            "id": r["id"],
+            "started_at": r["started_at"],
+            "folder": r["folder"],
+            "branch": branch,
+            "cap_usd": r["cap_usd"],
+            "result": result,
+            "answers": self.answers(review_id),
+        }
 
     def branch_history(self) -> list[set[str]]:
         """The kinds of problem in each finished review of a branch's changes, oldest first.
