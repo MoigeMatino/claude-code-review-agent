@@ -87,6 +87,14 @@ main { padding: 40px 28px 120px; }
 .promises { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 14px 0 0; padding: 0; }
 .promises li { font-size: 13.5px; color: var(--muted); background: var(--sunk); border-radius: 99px; padding: 4px 12px; }
 .promises li::before { content: "✓ "; color: var(--teal); }
+.progress { margin-top: 40px; padding: 20px 22px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); }
+.progress h2 { font-size: 1rem; margin: 0 0 8px; }
+.progress #again { margin-top: 18px; }
+.progress ul { list-style: none; margin: 0; padding: 0; }
+.progress li { display: flex; flex-direction: column; gap: 2px; padding: 10px 0; border-top: 1px solid var(--line); font-size: .95rem; }
+.progress li .muted { white-space: normal; }
+.progress li a { color: var(--teal); font-weight: 600; font-size: 14px; text-underline-offset: 3px; }
+.progress-note { margin: 14px 0 0; color: var(--muted); font-size: .85rem; }
 .history { margin-top: 40px; }
 .history h2 { font-size: 1rem; margin-bottom: 8px; }
 .history ul { list-style: none; margin: 0; padding: 0; }

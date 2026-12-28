@@ -104,6 +104,7 @@ async function init() {
   $("nope").addEventListener("click", () => answer("nope"));
   view("start");
   refreshHistory();
+  refreshProgress();
 }
 
 // Before a review: is this a git branch, and what does it change? Says so in plain words.
@@ -225,6 +226,7 @@ function received(r, job, saved = false) {
   };
   overview();
   refreshHistory();
+  refreshProgress();
 }
 
 // The ready check: the answer to "am I ready?" first, then what's in the way.
@@ -414,6 +416,42 @@ function finish() {
   parts.push("When you've made your changes, run me again to check them.");
   $("ready-text").textContent = parts.join(" ");
   view("ready", "ready-title");
+}
+
+// What you're getting better at: kinds of problem that came up before and haven't since. Quiet
+// until there are enough reviews of your changes to compare. No scores, ranks or streaks.
+const KIND = {
+  security: "Security",
+  correctness: "Edge cases and logic",
+  reliability: "When things go wrong",
+  performance: "Speed",
+  maintainability: "Code that's easy to change",
+};
+
+async function refreshProgress() {
+  const p = await (await fetch("/api/progress")).json();
+  const show = p.enough && (p.better.length || p.again.length);
+  $("progress").hidden = !show;
+  if (!show) return;
+  const item = (category, said) => {
+    const lesson = (config.lessons || {})[category];
+    const li = el("li", {}, el("strong", {}, KIND[category] || category), el("span", { class: "muted" }, said));
+    if (lesson) {
+      const a = el("a", { href: lesson.link, target: "_blank", rel: "noopener noreferrer" }, `${lesson.title} ↗`);
+      li.append(a);
+    }
+    return li;
+  };
+  const times = (n) => (n === 1 ? "once" : n === 2 ? "twice" : `${n} times`);
+  $("better").hidden = !p.better.length;
+  $("better-list").replaceChildren(...p.better.map((t) =>
+    item(t.category, `Came up ${times(t.earlier)} in your earlier reviews, and not in your last ${p.recent}.`)));
+  $("again").hidden = !p.again.length;
+  $("again-list").replaceChildren(...p.again.map((t) =>
+    item(t.category, `In ${t.recent} of your last ${p.recent} reviews. The idea behind it might help:`)));
+  $("progress-note").textContent = config.demo
+    ? `From ${p.reviews} reviews of branch changes in the demo's file, made up by make demo-history. Your real reviews are kept apart.`
+    : `From your ${p.reviews} reviews of branch changes, on this computer. Notes you said weren't a problem don't count.`;
 }
 
 async function refreshHistory() {

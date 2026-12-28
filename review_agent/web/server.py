@@ -41,6 +41,7 @@ from ..findings import MAX_FIX_LINES
 from ..freeze import BENCH
 from ..guard import check_tool_call
 from ..lessons import LESSONS
+from ..progress import progress
 from ..store import ANSWERS, Store, StoreError, default_path
 
 STATIC = Path(__file__).parent / "static"
@@ -208,6 +209,12 @@ def create_app(
                     await job.changed.wait()
 
         return StreamingResponse(stream(), media_type="text/event-stream")
+
+    # What you're getting better at, from saved reviews of your changes. Quiet until there's enough.
+    @app.get("/api/progress")
+    async def getting_better() -> dict:
+        history = await asyncio.to_thread(store.branch_history) if store else []
+        return progress(history)
 
     # Your answer to one note: saved, and replaced if you answer again.
     @app.put("/api/reviews/{job_id}/answers/{position}", dependencies=[Depends(check_same_origin)])
