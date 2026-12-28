@@ -13,7 +13,7 @@ computer.
 
 ## The plan, and how it changed
 
-The first version (same pull request) hosted the demo on Render, as a `--public` server mode with
+The first version (pull request #51, merged) hosted the demo on Render, as a `--public` server mode with
 a Docker image. The owner pointed out that Render's free plan sleeps after 15 quiet minutes, so
 the first visitor waits about a minute. Moving the server to Vercel wouldn't fix it: Vercel runs
 Python as short-lived functions that forget everything between requests, and the page starts a
