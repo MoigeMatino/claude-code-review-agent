@@ -14,6 +14,23 @@ and returns findings in a fixed shape: file, line, severity, what goes wrong, an
 > [Explainer](docs/explainer.md) · [Who it's for](docs/product.md) · [Plan](docs/plan.md) · [Build log](docs/build-log/) ·
 > [Decisions](DECISIONS.md)
 
+**[Try the live demo](https://a-second-look.vercel.app)** · [watch the video](docs/demo/second-look-demo.mp4) (one minute)
+
+![second look's public demo: a review, the walk-through on the code, and the progress and trust pages](docs/demo/second-look-demo.gif)
+
+*Recorded from the public demo, a scripted Claude, as its badge says. Re-record with `make video`.*
+
+## Contents
+
+- [What it does](#what-it-does)
+- [Run it](#run-it)
+- [Try it online](#try-it-online)
+- [The review page](#the-review-page)
+- [The benchmark](#the-benchmark)
+- [Tests](#tests)
+- [The benchmark is frozen](#the-benchmark-is-frozen)
+- [Layout](#layout)
+
 ## What it does
 
 ```
@@ -68,16 +85,13 @@ show whether Opus earns its higher price.
 
 ## Try it online
 
-[![A one-minute walk through second look's public demo](docs/demo/second-look-demo.jpg)](docs/demo/second-look-demo.mp4)
-
-*One minute, recorded from the public demo: a scripted Claude, as the badge says. Click to play.
-Re-record it with `make video` (build log 20).*
-
 The demo is hosted: a scripted Claude reviewing a sample codebase. Its answers were recorded from
 the real server (`make recording`) and the page replays them, so there's no server behind it: it
 loads instantly and can't spend or read anything. How and why: build log 19.
 
-**Try it: https://a-second-look.vercel.app**
+**Try it: https://a-second-look.vercel.app.** The video at the top is recorded from it by
+`make video` (build log 20): an MP4 for the site, and a GIF, because GitHub plays a GIF in a README
+but not an MP4.
 
 ## The review page
 

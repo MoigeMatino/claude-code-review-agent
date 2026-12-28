@@ -35,6 +35,15 @@ Change the page, run `make video`, and the video is up to date.
   status box, still dated 24 December and "milestone 1", now says what's true: built and tested,
   not yet measured.
 
+## A change after the first version
+
+The owner wanted the demo on the repository as well as on the site. GitHub doesn't play an MP4
+from the repository inside a README, only a GIF, so `make video` now also writes a 2.4 MB GIF
+(960 px, 8 frames a second, one 96-colour palette, text still readable). It sits at the top of the
+README, under the status, with links to the live demo and the full video. The README also gets a
+**Contents** list, and a test (`tests/test_readme.py`) fails if a section is missing from it or a
+link doesn't match GitHub's anchor. From now on, every README gets one.
+
 ## A rule changed, on purpose
 
 Issue #23 said "real runs only: no fake Claude in a demo". The live demo is scripted, and live

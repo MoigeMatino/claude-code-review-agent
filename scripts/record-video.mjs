@@ -1,5 +1,5 @@
 // Record a short video of the review page (#23): headless Chrome walks through it while its
-// screencast frames are saved, then ffmpeg joins them into an MP4 and a poster image.
+// screencast frames are saved, then ffmpeg joins them into an MP4, a GIF and a poster image.
 //
 //   node scripts/record-video.mjs [url] [out-dir]     (make video)
 //
@@ -113,6 +113,11 @@ const mp4 = join(out, 'second-look-demo.mp4');
 execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', join(work, 'list.txt'),
   '-vf', 'fps=30,format=yuv420p', '-c:v', 'libx264', '-preset', 'slow', '-crf', '26', '-movflags', '+faststart', '-an', mp4]);
 writeFileSync(join(out, 'second-look-demo.jpg'), Buffer.from(poster.data, 'base64'));
+// A GIF for the README: GitHub plays a GIF inline, but not an MP4 from the repository.
+// 960 px, 8 frames a second, one 96-colour palette: about 2.4 MB, and the text stays readable.
+execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', mp4, '-vf',
+  'fps=8,scale=960:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=96:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle',
+  '-loop', '0', join(out, 'second-look-demo.gif')]);
 rmSync(work, { recursive: true, force: true });
 console.log(`${frames.length} frames → ${mp4}`);
 process.exit(0);
