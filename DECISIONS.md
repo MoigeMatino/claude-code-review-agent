@@ -292,3 +292,16 @@ never fire while typing or with Ctrl, Alt or Cmd held.
 Rejected: checking contrast by eye in screenshots (missed three failing pairs); shortcuts on
 every page (only the walk-through repeats the same three choices); faded answered notes (opacity
 pulled their text under 4.5:1; they get a sunk background instead).
+
+## 024. The hosted version is the demo only, with no API key
+
+Status: accepted (issue #50)
+
+The public site runs `review-agent-serve --public`: a scripted Claude, the sample codebase
+whatever path is sent, no git, nothing saved, at most 10 reviews at once. The server has no API
+key. The same-origin check compares host names, so it works behind Render's HTTPS proxy without
+trusting forwarded headers.
+
+Rejected: hosting real reviews (cost, abuse, strangers' code, and a server that reads any path it
+is given); reviewing a visitor's public GitHub repository (still a paid call per visitor);
+`--proxy-headers` to fix the scheme (a client can forge them).
